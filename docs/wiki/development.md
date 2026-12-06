@@ -1,6 +1,6 @@
 # Development
 
-Use the Go version in `go.mod`, Node.js 24, and GNU Make 4.3+.
+Use the Go version in `go.mod`, Node.js 26, and GNU Make 4.3+.
 
 ```sh
 cp .env.example .env
