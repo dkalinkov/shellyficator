@@ -4,36 +4,19 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net"
 	"net/http"
-	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 
 	"shellyficator/internal/domain"
+	"shellyficator/internal/shellytest"
 )
-
-// A separate loopback address isolates test devices from workstation HTTP
-// readiness probes against newly opened 127.0.0.1 ports.
-func updateTestDevice(t *testing.T, handler http.HandlerFunc) *httptest.Server {
-	t.Helper()
-	listener, err := net.Listen("tcp", "127.0.0.2:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	server := httptest.NewUnstartedServer(handler)
-	_ = server.Listener.Close()
-	server.Listener = listener
-	server.Start()
-	t.Cleanup(server.Close)
-	return server
-}
 
 func TestFirmwareCommandIsIdentityCheckedAndNeverRetried(t *testing.T) {
 	for _, mode := range []string{"accepted", "rejected", "HTTP error", "lost response", "wrong identity", "invalid stage"} {
 		t.Run(mode, func(t *testing.T) {
 			var writes atomic.Int32
-			server := updateTestDevice(t, func(w http.ResponseWriter, r *http.Request) {
+			server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Path == "/shelly" {
 					mac := "AABBCCDDEEFF"
 					if mode == "wrong identity" {
@@ -67,7 +50,7 @@ func TestFirmwareCommandIsIdentityCheckedAndNeverRetried(t *testing.T) {
 				default:
 					_, _ = w.Write([]byte(`{"id":1,"result":null}`))
 				}
-			})
+			}))
 			stage := "beta"
 			if mode == "invalid stage" {
 				stage = "custom"

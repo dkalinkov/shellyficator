@@ -3,7 +3,6 @@ package web
 import (
 	"context"
 	"errors"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -20,6 +19,7 @@ import (
 	"shellyficator/internal/domain"
 	"shellyficator/internal/inventory"
 	"shellyficator/internal/shelly"
+	"shellyficator/internal/shellytest"
 	_ "shellyficator/migrations"
 )
 
@@ -33,16 +33,7 @@ func refreshTestServer(t *testing.T, handler http.HandlerFunc) (*testServer, str
 	if err := app.RunAllMigrations(); err != nil {
 		t.Fatal(err)
 	}
-	device := httptest.NewUnstartedServer(handler)
-	// Keep workstation readiness probes on 127.0.0.1 away from fake devices.
-	_ = device.Listener.Close()
-	listener, err := net.Listen("tcp", "127.0.0.2:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	device.Listener = listener
-	device.Start()
-	t.Cleanup(device.Close)
+	device := shellytest.Server(t, handler)
 	store := inventory.New(app)
 	record, err := store.ApproveReading(domain.Reading{
 		Identity: domain.Identity{ID: "test-device", MAC: "AABBCCDDEEFF", Gen: 4}, Address: device.URL,

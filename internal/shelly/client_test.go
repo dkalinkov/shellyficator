@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"shellyficator/internal/domain"
+	"shellyficator/internal/shellytest"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -16,14 +16,13 @@ import (
 
 func TestReadIdentityBeforeAuthenticatedRequests(t *testing.T) {
 	requests := 0
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/shelly" {
 			_, _ = w.Write([]byte(`{"id":"shelly-test","mac":"AA:BB:CC:DD:EE:FF","gen":4}`))
 			return
 		}
 		requests++
 	}))
-	defer server.Close()
 	_, err := NewClient("unused").Read(context.Background(), server.URL, "112233445566", true)
 	if !errors.Is(err, domain.ErrIdentity) || requests != 0 {
 		t.Fatalf("identity mismatch should stop management reads; err=%v requests=%d", err, requests)
@@ -34,14 +33,7 @@ func TestDiscoveryRetriesInterruptedIdentityButDoesNotRetryInvalidDevices(t *tes
 	for _, mode := range []string{"interrupted", "invalid", "unauthorized"} {
 		t.Run(mode, func(t *testing.T) {
 			var requests atomic.Int32
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				// Count device traffic, excluding unrelated local HTTP probes.
-				switch r.URL.Path {
-				case "/shelly", "/rpc/Shelly.GetStatus", "/rpc/Shelly.GetConfig":
-				default:
-					http.NotFound(w, r)
-					return
-				}
+			server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				count := requests.Add(1)
 				if r.URL.Path != "/shelly" {
 					_, _ = w.Write([]byte(`{}`))
@@ -62,7 +54,6 @@ func TestDiscoveryRetriesInterruptedIdentityButDoesNotRetryInvalidDevices(t *tes
 				}
 				_, _ = w.Write([]byte(`{"id":"retry-device","mac":"AABBCCDDEEFF","gen":4}`))
 			}))
-			defer server.Close()
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 			defer cancel()
 			reading, err := NewClient("").Discover(ctx, server.URL)
@@ -78,7 +69,7 @@ func TestDiscoveryRetriesInterruptedIdentityButDoesNotRetryInvalidDevices(t *tes
 }
 
 func TestCaptureRedactsSecrets(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/shelly":
 			_, _ = w.Write([]byte(`{"id":"test","mac":"AABBCCDDEEFF","gen":4}`))
@@ -90,7 +81,6 @@ func TestCaptureRedactsSecrets(t *testing.T) {
 			w.WriteHeader(404)
 		}
 	}))
-	defer server.Close()
 	reading, err := NewClient("").Read(context.Background(), server.URL, "", true)
 	if err != nil {
 		t.Fatal(err)
@@ -105,7 +95,7 @@ func TestCaptureRedactsSecrets(t *testing.T) {
 }
 
 func TestReadRejectsPartialConfigurationOnDecodeFailure(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/shelly":
 			_, _ = w.Write([]byte(`{"id":"test","mac":"AABBCCDDEEFF","gen":4}`))
@@ -116,7 +106,6 @@ func TestReadRejectsPartialConfigurationOnDecodeFailure(t *testing.T) {
 			_, _ = w.Write([]byte(`{"switch:0":{"in_mode":"detached"},"invalid":1e999}`))
 		}
 	}))
-	defer server.Close()
 	reading, err := NewClient("").Read(context.Background(), server.URL, "", true)
 	if err != nil || !reading.ConfigAttempted || reading.Config != nil || reading.Problem == "" || reading.Status["switch:0"].(map[string]any)["output"] != true {
 		t.Fatalf("partial configuration treated as available or valid status lost: %+v err=%v", reading, err)
@@ -127,7 +116,7 @@ func TestRefreshRetriesTransientReadsOnce(t *testing.T) {
 	for _, path := range []string{"/shelly", "/rpc/Shelly.GetStatus", "/rpc/Shelly.GetConfig"} {
 		t.Run(path, func(t *testing.T) {
 			var attempts atomic.Int32
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Path == path && attempts.Add(1) == 1 {
 					w.WriteHeader(http.StatusServiceUnavailable)
 					return
@@ -141,7 +130,6 @@ func TestRefreshRetriesTransientReadsOnce(t *testing.T) {
 					_, _ = w.Write([]byte(`{"switch:0":{"in_mode":"momentary"}}`))
 				}
 			}))
-			defer server.Close()
 			reading, err := NewClient("").Read(context.Background(), server.URL, "AABBCCDDEEFF", true)
 			if err != nil || attempts.Load() != 2 || reading.Problem != "" || reading.Status == nil || reading.Config == nil {
 				t.Fatalf("transient read did not recover: reading=%+v attempts=%d err=%v", reading, attempts.Load(), err)
@@ -154,7 +142,7 @@ func TestFailedStatusDoesNotReturnPartialDataOrRetryAccessErrors(t *testing.T) {
 	for _, mode := range []string{"authentication", "decode"} {
 		t.Run(mode, func(t *testing.T) {
 			var attempts atomic.Int32
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Path == "/shelly" {
 					_, _ = w.Write([]byte(`{"id":"test","mac":"AABBCCDDEEFF","gen":4}`))
 					return
@@ -166,7 +154,6 @@ func TestFailedStatusDoesNotReturnPartialDataOrRetryAccessErrors(t *testing.T) {
 				}
 				_, _ = w.Write([]byte(`{"switch:0":{"output":true},"invalid":1e999}`))
 			}))
-			defer server.Close()
 			reading, err := NewClient("").Read(context.Background(), server.URL, "AABBCCDDEEFF", false)
 			if err != nil || reading.Status != nil || reading.Problem == "" || attempts.Load() != 1 || reading.Identity.MAC != "AABBCCDDEEFF" {
 				t.Fatalf("status error lost reachable identity, returned partial data, or retried: %+v err=%v", reading, err)
@@ -181,7 +168,7 @@ func TestFailedStatusDoesNotReturnPartialDataOrRetryAccessErrors(t *testing.T) {
 func TestReadPreservesAuthenticationFailureAcrossBothReads(t *testing.T) {
 	for _, statuses := range [][2]int{{http.StatusForbidden, http.StatusNotFound}, {http.StatusNotFound, http.StatusForbidden}} {
 		t.Run(fmt.Sprintf("status_%d_config_%d", statuses[0], statuses[1]), func(t *testing.T) {
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
 				case "/shelly":
 					_, _ = w.Write([]byte(`{"id":"test","mac":"AABBCCDDEEFF","gen":4}`))
@@ -191,7 +178,6 @@ func TestReadPreservesAuthenticationFailureAcrossBothReads(t *testing.T) {
 					w.WriteHeader(statuses[1])
 				}
 			}))
-			defer server.Close()
 			reading, err := NewClient("").Read(context.Background(), server.URL, "AABBCCDDEEFF", true)
 			if err != nil || reading.Problem != domain.ErrAuthentication.Error() || reading.Status != nil || reading.Config != nil || !reading.ConfigAttempted {
 				t.Fatalf("authentication failure hidden by another read failure: %+v err=%v", reading, err)
@@ -204,12 +190,11 @@ func TestCanceledReadDoesNotRetry(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	var requests atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests.Add(1)
 		cancel()
 		w.WriteHeader(http.StatusServiceUnavailable)
 	}))
-	defer server.Close()
 	_, err := NewClient("").Read(ctx, server.URL, "AABBCCDDEEFF", false)
 	if !errors.Is(err, context.Canceled) || requests.Load() != 1 {
 		t.Fatalf("canceled check retried or lost cancellation: err=%v requests=%d", err, requests.Load())
