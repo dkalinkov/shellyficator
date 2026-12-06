@@ -43,7 +43,7 @@ run Home Assistant Container or want an independent deployment.
 
 ### Quick start
 
-To run from source, install Go 1.27, Node.js 24, and GNU Make 4.3+. Set
+To run from source, install Go 1.27, Node.js 26, and GNU Make 4.3+. Set
 `SHELLY_DEVICE_PASSWORD` in `.env` if your devices use a shared password.
 
 ```sh
