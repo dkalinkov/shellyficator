@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
 	"shellyficator/internal/domain"
+	"shellyficator/internal/shellytest"
 )
 
 func TestFirmwareCheckDistinguishesAvailabilityFromErrors(t *testing.T) {
@@ -30,7 +30,7 @@ func TestFirmwareCheckDistinguishesAvailabilityFromErrors(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var checks, configReads, writes int
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Method != http.MethodGet {
 					writes++
 				}
@@ -49,7 +49,6 @@ func TestFirmwareCheckDistinguishesAvailabilityFromErrors(t *testing.T) {
 					t.Errorf("unexpected request %s", r.URL.Path)
 				}
 			}))
-			defer server.Close()
 			reading, err := NewClient("").CheckForUpdate(context.Background(), server.URL, "AABBCCDDEEFF")
 			if err != nil || reading.FirmwareCheck == nil || checks != 1 || configReads != 0 || writes != 0 {
 				t.Fatalf("check failed or contacted unexpected endpoints: %+v err=%v checks=%d config=%d writes=%d", reading, err, checks, configReads, writes)
@@ -74,11 +73,10 @@ func TestFirmwareCheckDistinguishesAvailabilityFromErrors(t *testing.T) {
 
 func TestFirmwareCheckVerifiesIdentityBeforeContactingUpdateServer(t *testing.T) {
 	var requests int
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests++
 		_, _ = w.Write([]byte(`{"id":"different","mac":"000000000001","gen":4}`))
 	}))
-	defer server.Close()
 	_, err := NewClient("").CheckForUpdate(context.Background(), server.URL, "AABBCCDDEEFF")
 	if !errors.Is(err, domain.ErrIdentity) || requests != 1 {
 		t.Fatalf("identity mismatch was ignored: %v requests=%d", err, requests)
@@ -86,7 +84,7 @@ func TestFirmwareCheckVerifiesIdentityBeforeContactingUpdateServer(t *testing.T)
 }
 
 func TestFirmwareCheckAllowsTimeForTheUpstreamResponse(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/shelly":
 			_, _ = w.Write([]byte(`{"id":"device","mac":"AABBCCDDEEFF","gen":4}`))
@@ -103,7 +101,6 @@ func TestFirmwareCheckAllowsTimeForTheUpstreamResponse(t *testing.T) {
 			}
 		}
 	}))
-	defer server.Close()
 	reading, err := NewClient("").CheckForUpdate(context.Background(), server.URL, "AABBCCDDEEFF")
 	if err != nil || reading.FirmwareCheck == nil || reading.FirmwareCheck.Problem != "" || reading.FirmwareCheck.Available == nil {
 		t.Fatalf("upstream check used the short local-status deadline: %+v err=%v", reading.FirmwareCheck, err)

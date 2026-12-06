@@ -2,7 +2,6 @@ package devices
 
 import (
 	"context"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -14,6 +13,7 @@ import (
 	"shellyficator/internal/domain"
 	"shellyficator/internal/inventory"
 	"shellyficator/internal/shelly"
+	"shellyficator/internal/shellytest"
 	_ "shellyficator/migrations"
 )
 
@@ -27,16 +27,7 @@ func testService(t *testing.T, handler http.HandlerFunc) (*Service, *httptest.Se
 	if err := app.RunAllMigrations(); err != nil {
 		t.Fatal(err)
 	}
-	device := httptest.NewUnstartedServer(handler)
-	// Keep workstation readiness probes on 127.0.0.1 away from fake devices.
-	_ = device.Listener.Close()
-	listener, err := net.Listen("tcp", "127.0.0.2:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	device.Listener = listener
-	device.Start()
-	t.Cleanup(device.Close)
+	device := shellytest.Server(t, handler)
 	s := New(inventory.New(app), shelly.NewClient(""), Options{Discovery: shelly.NetworkDiscovery{}})
 	t.Cleanup(s.Close)
 	return s, device
@@ -159,7 +150,7 @@ func TestInventoryKeepsCompletedPassAvailableDuringRefreshAndLoadsRelatedData(t 
 		t.Fatal(err)
 	}
 	fastRead := make(chan struct{})
-	fastDevice := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	fastDevice := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/shelly":
 			_, _ = w.Write([]byte(`{"id":"fast-device","mac":"AABBCCDDEE01","gen":4}`))
@@ -168,7 +159,6 @@ func TestInventoryKeepsCompletedPassAvailableDuringRefreshAndLoadsRelatedData(t 
 			close(fastRead)
 		}
 	}))
-	t.Cleanup(fastDevice.Close)
 	if _, err := s.store.ApproveReading(domain.Reading{
 		Identity: domain.Identity{ID: "fast-device", MAC: "AABBCCDDEE01", Gen: 4}, Address: fastDevice.URL,
 		Status: map[string]any{"switch:0": map[string]any{"output": false}},
