@@ -114,7 +114,12 @@
           data-room-label="{{ .Info.Room }}"
           aria-haspopup="dialog"
           aria-controls="organization-dialog"
-          aria-label="Edit room & tags for {{ .Name }}"
+          aria-label="{{ if .Info.Room }}
+            Change room for {{ .Name }} ({{ .Info.Room }})
+          {{ else }}
+            Assign room for
+            {{ .Name }}
+          {{ end }}"
           data-tooltip="{{ if .Info.Room -}}
             Room:&#32;{{- .Info.Room }}
           {{- else -}}
@@ -122,11 +127,20 @@
           {{- end }}"
         >
           <svg class="icon size-3.5 sm:hidden" aria-hidden="true"><use href="#icon-pin"></use></svg>
-          {{ if .Info.Room }}
-            {{ .Info.Room }}
-          {{ else }}
-            + Room
-          {{ end }}
+          <span class="room-chip-name truncate max-sm:whitespace-normal">
+            {{ if .Info.Room }}
+              {{ .Info.Room }}
+            {{ else }}
+              + Room
+            {{ end }}
+          </span>
+          <span class="room-chip-action hidden">
+            {{ if .Info.Room }}
+              Change room
+            {{ else }}
+              Assign room
+            {{ end }}
+          </span>
         </button>
       </td>
       <td class="device-connectivity inventory-card:col-start-1 inventory-card:row-start-4">

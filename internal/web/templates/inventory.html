@@ -116,16 +116,29 @@
         aria-expanded="true"
         aria-controls="room-panel-{{ .Index }}"
       >
-        <span class="inventory-room-name flex min-w-0 flex-1 items-center gap-2 wrap-anywhere">
+        <span class="min-w-0 flex-1 text-left">
+          <span class="inventory-room-name flex min-w-0 items-center gap-2 wrap-anywhere">
+            <span
+              class="status hidden bg-(--label-color) sm:group-data-[colored-label]/label:inline-block"
+              aria-hidden="true"
+            ></span>
+            <svg class="icon shrink-0 sm:hidden" aria-hidden="true">
+              <use href="#icon-pin"></use>
+            </svg>
+            {{ if .Room }}
+              {{ .Room }}
+            {{ else }}
+              No room
+            {{ end }}
+          </span>
           <span
-            class="status hidden bg-(--label-color) group-data-[colored-label]/label:inline-block"
-            aria-hidden="true"
-          ></span>
-          {{ if .Room }}
-            {{ .Room }}
-          {{ else }}
-            No room
-          {{ end }}
+            class="room-device-preview hidden truncate text-xs font-normal text-base-content/70 max-sm:group-data-[open=false]/room:block"
+          >
+            {{- range $index, $device := .Devices -}}
+              {{- if eq $index 2 -}}…{{- break -}}{{- end -}}
+              {{- if $index -}}{{ printf ", %s" .Name }}{{- else -}}{{ .Name }}{{- end -}}
+            {{- end -}}
+          </span>
         </span>
         <span class="inventory-room-count shrink-0 text-xs font-normal text-base-content/60">
           {{ len .Devices }} {{ if eq (len .Devices) 1 }}device{{ else }}devices{{ end }}
