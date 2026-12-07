@@ -602,6 +602,13 @@
 .detail-read-times [data-date] { font-size: .75rem; font-weight: 400; color: color-mix(in oklab, var(--color-base-content) 75%, transparent); }
 
 @media (width < 40rem) {
+  #filter-tag-suggestions:modal {
+    left: 50%;
+    translate: -50% -50%;
+    width: min(28rem, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+  }
+  html:has(#filter-tag-suggestions:modal) { overflow: hidden; }
   #inventory-filter-toggle:not([hidden])[aria-expanded="false"] + #inventory-filter-options { display: none; }
   #filters:has(#room option:checked:not([value=""]), #tag-filter[data-active]) .filter-applied { display: inline; }
   #filters .select, #filters [data-filter-control] > button { min-height: 44px; }

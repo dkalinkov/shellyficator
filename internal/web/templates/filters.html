@@ -172,45 +172,50 @@
         </svg>
       </button>
     </div>
-    <div
+    <dialog
       id="filter-tag-suggestions"
-      class="card fixed z-[110] overflow-auto border border-base-content/20 bg-base-300
-        shadow-xl"
-      role="dialog"
+      class="card fixed inset-auto z-[110] m-0 overflow-hidden rounded-box border border-base-content/20 bg-base-200 p-0 text-base-content shadow-xl not-open:hidden backdrop:bg-black/40 backdrop:backdrop-blur-xs"
       aria-label="Filter by tags"
       data-filter-menu
-      hidden
     >
-      <div class="shrink-0 px-3 pt-3 pb-2">
+      <div class="grid shrink-0 gap-2 px-3 pt-3 sm:pb-2">
+        <div class="flex items-center justify-between gap-2 sm:hidden">
+          <h2 tabindex="-1" autofocus class="text-lg font-semibold outline-none">Filter by tags</h2>
+          <span data-selection-count class="text-xs text-base-content/70"></span>
+        </div>
+        <p class="text-xs text-base-content/70">Match any selected tag.</p>
         <label for="filter-tag-search" class="sr-only">Search tags</label>
         <input
           id="filter-tag-search"
           type="search"
-          class="input w-full pointer-coarse:text-base"
+          class="input w-full max-sm:h-11 pointer-coarse:text-base"
           placeholder="Search tags…"
           autocomplete="off"
         />
-        <p class="mt-2 text-xs text-base-content/60">Match any selected tag.</p>
       </div>
       <div
-        class="min-h-10 overflow-y-auto overscroll-contain p-1"
+        class="min-h-0 overflow-y-auto overscroll-contain p-1 max-sm:mx-2 max-sm:mt-1 max-sm:flex-1"
         role="group"
         aria-label="Tags"
         data-filter-options
       ></div>
-      <div class="flex shrink-0 justify-between border-t border-base-content/10 p-2">
+      <div class="flex shrink-0 items-center justify-between gap-3 p-2 max-sm:px-3 max-sm:pb-3">
         <button
           type="button"
-          class="btn btn-ghost btn-sm pointer-coarse:min-h-10"
+          class="btn btn-ghost btn-sm max-sm:min-h-11 sm:pointer-coarse:min-h-10"
           data-filter-clear-all
         >
           Clear all
         </button>
-        <button type="button" class="btn btn-ghost btn-sm pointer-coarse:min-h-10" data-filter-done>
+        <button
+          type="button"
+          class="btn btn-sm max-sm:btn-primary max-sm:min-h-11 max-sm:min-w-24 sm:btn-ghost sm:pointer-coarse:min-h-10"
+          data-filter-done
+        >
           Done
         </button>
       </div>
-    </div>
+    </dialog>
     <select id="tag-filter-options" data-picker-source hidden disabled>
       {{ template "tag-filter-options" . }}
     </select>

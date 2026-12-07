@@ -354,6 +354,8 @@ function initializeTagFilter() {
   const options = root.querySelector('[data-filter-options]');
   const serialized = root.querySelector('input[name="tags"]');
   const status = root.querySelector('[data-filter-status]');
+  const selectionCount = root.querySelector('[data-selection-count]');
+  const phone = matchMedia('(width < 40rem)');
   const readOptions = () => [...root.querySelectorAll('[data-picker-source] option')].map(option => option.textContent);
   let known = readOptions();
   let selected = tagParts(serialized.value);
@@ -364,6 +366,7 @@ function initializeTagFilter() {
     summary.textContent = selected.length === 1 ? selected[0] : selected.length ? 'Selected tags' : 'All tags';
     colorLabel(summary, selected.length === 1 ? selected[0] : '');
     count.textContent = selected.length;
+    selectionCount.textContent = selected.length ? selected.length + ' selected' : '';
     count.hidden = clear.hidden = !selected.length;
     clearAll.disabled = !selected.length;
     root.toggleAttribute('data-active', Boolean(selected.length));
@@ -373,7 +376,7 @@ function initializeTagFilter() {
   }
 
   function close(restoreFocus = false) {
-    menu.hidden = true;
+    if (menu.open) menu.close();
     toggle.setAttribute('aria-expanded', 'false');
     if (restoreFocus) toggle.focus({preventScroll: true});
   }
@@ -381,12 +384,17 @@ function initializeTagFilter() {
   function renderOptions() {
     const focused = options.contains(document.activeElement) ? document.activeElement.value : null;
     const query = cleanLabel(search.value).toLowerCase();
+    if (menu.matches(':modal')) {
+      // Keep search and Done in place while the result list changes.
+      if (!query) menu.style.height = '';
+      else if (!menu.style.height) menu.style.height = menu.offsetHeight + 'px';
+    }
     const values = [...new Set([...known, ...selected])].filter(value => value.toLowerCase().includes(query))
       .sort((a, b) => Number(isSelected(b)) - Number(isSelected(a)) || a.localeCompare(b));
     options.replaceChildren();
     for (const value of values) {
       const label = document.createElement('label');
-      label.className = 'btn btn-ghost h-auto min-h-10 w-full justify-start gap-2.5 px-3 py-2 text-sm leading-5 font-normal whitespace-normal text-(--label-color) has-focus-visible:bg-base-content/10 [@media(pointer:coarse)]:min-h-11';
+      label.className = 'btn btn-ghost h-auto min-h-10 w-full justify-start gap-2.5 px-3 py-2 text-sm leading-5 font-normal whitespace-normal text-(--label-color) has-focus-visible:bg-base-content/10 max-sm:min-h-11 max-sm:has-checked:bg-base-content/6 [@media(pointer:coarse)]:min-h-11';
       colorLabel(label, value);
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
@@ -417,14 +425,19 @@ function initializeTagFilter() {
       empty.textContent = query ? 'No matching tags.' : 'No tags available.';
       options.append(empty);
     }
-    if (!menu.hidden) positionMenu();
+    if (menu.open) positionMenu();
   }
 
   function positionMenu() {
-    if (menu.hidden) return;
-    const rect = toggle.closest('[data-filter-control]').getBoundingClientRect();
+    if (!menu.open) return;
     const viewportHeight = window.visualViewport?.height || window.innerHeight;
     const viewportTop = window.visualViewport?.offsetTop || 0;
+    if (menu.matches(':modal')) {
+      menu.style.maxHeight = Math.min(484, viewportHeight - 24) + 'px';
+      menu.style.top = viewportTop + viewportHeight / 2 + 'px';
+      return;
+    }
+    const rect = toggle.closest('[data-filter-control]').getBoundingClientRect();
     const below = viewportTop + viewportHeight - rect.bottom - 14;
     const above = rect.top - viewportTop - 14;
     const upwards = below < 240 && above > below;
@@ -440,7 +453,9 @@ function initializeTagFilter() {
     closeLabelMenus(toggle);
     search.value = '';
     renderOptions();
-    menu.hidden = false;
+    menu.removeAttribute('style');
+    if (phone.matches) menu.showModal();
+    else menu.open = true;
     toggle.setAttribute('aria-expanded', 'true');
     positionMenu();
     options.scrollTop = 0;
@@ -454,7 +469,14 @@ function initializeTagFilter() {
     root.dispatchEvent(new Event('change', {bubbles: true}));
   }
 
-  toggle.addEventListener('click', () => { if (menu.hidden) open(); else close(); });
+  phone.addEventListener('change', () => { if (menu.open) close(true); });
+  menu.addEventListener('cancel', event => { event.preventDefault(); close(true); });
+  menu.addEventListener('click', event => {
+    if (event.target !== menu || !menu.matches(':modal')) return;
+    const rect = menu.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close(true);
+  });
+  toggle.addEventListener('click', () => { if (!menu.open) open(); else close(); });
   toggle.addEventListener('keydown', event => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
@@ -493,6 +515,7 @@ function initializeTagFilter() {
     setTimeout(() => { if (!root.contains(document.activeElement)) close(); }, 0);
   });
   window.visualViewport?.addEventListener('resize', positionMenu);
+  window.visualViewport?.addEventListener('scroll', positionMenu);
   updateSummary();
   tagFilters.set(root, {
     close,
@@ -501,7 +524,7 @@ function initializeTagFilter() {
       const next = readOptions();
       if (JSON.stringify(next) === JSON.stringify(known)) return;
       known = next;
-      if (!menu.hidden) renderOptions();
+      if (menu.open) renderOptions();
     }
   });
 }
@@ -530,7 +553,7 @@ document.addEventListener('click', event => {
 });
 for (const eventName of ['pointerdown', 'scroll']) {
   document.addEventListener(eventName, event => {
-    if (!event.target.closest?.('#organization-dialog')) closeLabelMenus(event.target);
+    if (!event.target.closest?.('#organization-dialog') && !document.querySelector('[data-filter-menu]:modal')) closeLabelMenus(event.target);
   }, eventName === 'scroll');
 }
 window.addEventListener('resize', () => {
@@ -549,7 +572,7 @@ document.addEventListener('keydown', event => {
     return;
   }
   for (const root of document.querySelectorAll('[data-tag-filter]')) {
-    if (root.querySelector('[data-filter-menu]').hidden) continue;
+    if (!root.querySelector('[data-filter-menu]').open) continue;
     event.preventDefault();
     tagFilters.get(root)?.close(true);
   }
