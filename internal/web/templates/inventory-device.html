@@ -55,7 +55,16 @@
                 inputs
               {{- end }} · expand settings"
             >
-              <span>{{ len .Table.Inputs }}</span>
+              <span>
+                {{ len .Table.Inputs }}
+                <span class="sm:hidden">
+                  {{ if eq (len .Table.Inputs) 1 }}
+                    input
+                  {{ else }}
+                    inputs
+                  {{ end }}
+                </span>
+              </span>
               <span
                 class="t-acc-chevron inline-flex transition-transform duration-250
                 group-data-[open=true]/device:-scale-y-100 motion-reduce:transition-none
@@ -112,6 +121,7 @@
             Add room
           {{- end }}"
         >
+          <svg class="icon size-3.5 sm:hidden" aria-hidden="true"><use href="#icon-pin"></use></svg>
           {{ if .Info.Room }}
             {{ .Info.Room }}
           {{ else }}
@@ -133,6 +143,7 @@
             <svg class="icon" aria-hidden="true">
               <use href="#icon-{{ .Table.ConnectivityIcon }}"></use>
             </svg>
+            <span class="sm:hidden">{{ .Table.Connectivity }}</span>
           </a>
           {{ if eq .Table.Cloud.Value "Connected" }}
             <a

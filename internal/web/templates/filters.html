@@ -3,59 +3,82 @@
     id="filters"
     action="{{ base }}/"
     method="get"
-    class="mb-5 flex flex-wrap items-end gap-3"
+    class="mb-5 flex flex-wrap items-end gap-3 max-sm:mb-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-2"
     hx-get="{{ base }}/inventory"
     hx-trigger="submit, keyup[key=='Enter'] from:#search, input changed delay:350ms from:#search, change from:#room, change from:#tag-filter, change from:#group-by"
     hx-target="#inventory"
     hx-swap="innerHTML"
     hx-sync="#inventory:replace"
   >
-    <div class="flex grow flex-col gap-2 sm:max-w-sm">
-      <label for="search">Search devices</label>
+    <div class="flex min-w-0 grow flex-col gap-2 sm:max-w-sm">
+      <label class="max-sm:sr-only" for="search">Search devices</label>
       <input
-        class="input w-full"
+        class="input w-full max-sm:h-11 max-sm:text-base"
         id="search"
         name="q"
         value="{{ .Query }}"
-        placeholder="Name, address, tag, or note…"
+        placeholder="Search devices…"
       />
     </div>
-    <div class="flex flex-col gap-2">
-      <label for="room">Room</label>
-      <select
-        id="room"
-        class="select w-44 data-[colored-label]:text-(--label-color)
+    <button
+      id="inventory-filter-toggle"
+      type="button"
+      class="btn btn-outline h-11 gap-2 sm:hidden"
+      aria-controls="inventory-filter-options"
+      aria-expanded="{{ if or .Room .SelectedTags .GroupBy -}}
+        true
+      {{- else -}}
+        false
+      {{- end }}"
+      hidden
+    >
+      <svg class="icon size-4" aria-hidden="true"><use href="#icon-config"></use></svg>
+      Filters
+      <span class="filter-applied hidden">applied</span>
+    </button>
+    <div
+      id="inventory-filter-options"
+      class="contents max-sm:col-span-2 max-sm:grid max-sm:grid-cols-2 max-sm:gap-3 max-sm:py-2"
+    >
+      <div class="flex min-w-0 flex-col gap-2">
+        <label for="room">Room</label>
+        <select
+          id="room"
+          class="select w-44 max-sm:w-full data-[colored-label]:text-(--label-color)
           [&_option[data-colored-label]]:text-(--label-color)
           [&_option:not([data-colored-label])]:text-base-content"
-        name="room"
-      >
-        {{ template "room-options" . }}
-      </select>
-    </div>
-    {{ template "tag-filter" . }}
-    <div class="flex flex-col gap-2">
-      <label for="group-by">Group by</label>
-      <select id="group-by" class="select w-32" name="group">
-        <option
-          value=""
-          {{ if not .GroupBy }}selected{{ end }}
+          name="room"
         >
-          None
-        </option>
-        <option
-          value="room"
-          {{ if eq .GroupBy "room" }}selected{{ end }}
-        >
-          Room
-        </option>
-      </select>
+          {{ template "room-options" . }}
+        </select>
+      </div>
+      {{ template "tag-filter" . }}
+      <div class="flex min-w-0 flex-col gap-2">
+        <label for="group-by">Group by</label>
+        <select id="group-by" class="select w-32 max-sm:w-full" name="group">
+          <option
+            value=""
+            {{ if not .GroupBy }}selected{{ end }}
+          >
+            None
+          </option>
+          <option
+            value="room"
+            {{ if eq .GroupBy "room" }}selected{{ end }}
+          >
+            Room
+          </option>
+        </select>
+      </div>
     </div>
-    <label class="ml-auto flex items-center gap-2 py-3 text-sm text-base-content/65">
+    <label
+      class="ml-auto flex items-center max-sm:ml-0 max-sm:min-h-11 gap-2 py-3 text-sm text-base-content/65"
+    >
       <input id="auto-refresh" type="checkbox" class="checkbox checkbox-xs" checked />
       Auto-refresh (30s)
     </label>
     <button
-      class="btn btn-ghost"
+      class="btn btn-ghost max-sm:min-h-11"
       type="button"
       hx-get="{{ base }}/inventory/refresh?refresh=1"
       hx-trigger="click"
@@ -63,6 +86,7 @@
       hx-target="#inventory"
       hx-swap="innerHTML"
     >
+      <svg class="icon size-4 sm:hidden" aria-hidden="true"><use href="#icon-refresh"></use></svg>
       Refresh
       <span
         class="loading loading-spinner loading-xs hidden in-[.htmx-request]:inline-block"
@@ -88,7 +112,7 @@
 {{ define "tag-filter" }}
   <div
     id="tag-filter"
-    class="group/tag-filter flex w-65 max-w-full min-w-0 flex-col gap-2 text-sm"
+    class="group/tag-filter flex w-65 max-sm:w-full max-w-full min-w-0 flex-col gap-2 text-sm"
     data-tag-filter
   >
     <label for="filter-tags">
