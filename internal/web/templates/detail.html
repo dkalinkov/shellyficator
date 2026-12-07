@@ -21,7 +21,7 @@
         {{ template "detail-heading" . }}
         <nav
           class="detail-nav tabs tabs-border sticky top-0 z-15 flex-nowrap overflow-x-auto
-            bg-base-100 max-sm:justify-between max-sm:[&_.tab]:min-h-11 max-sm:[&_.tab]:min-w-11 max-sm:[&_.tab]:px-1"
+            bg-base-100"
           aria-label="Device sections"
         >
           <a href="#overview" class="tab tab-active shrink-0 text-xs" aria-current="location">
@@ -33,10 +33,14 @@
           </a>
           <a href="#firmware" class="tab shrink-0 text-xs">Firmware</a>
           <a href="#configuration" class="tab shrink-0 text-xs" aria-label="Configuration">
-            <span class="min-[380px]:hidden">Config</span>
-            <span class="max-[380px]:hidden">Configuration</span>
+            <span class="min-[480px]:hidden">Config</span>
+            <span class="max-[480px]:hidden">Configuration</span>
           </a>
           <a href="#notes" class="tab shrink-0 text-xs">Notes</a>
+          <a href="#detail-connection" class="tab shrink-0 text-xs sm:hidden">
+            Info
+            <span class="sr-only">— Connection and device information</span>
+          </a>
         </nav>
         {{ template "detail-overview" . }}
         <div

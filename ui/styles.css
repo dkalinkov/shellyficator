@@ -582,6 +582,25 @@
   .detail-nav, .inventory-room-group .inventory-room-heading {
     top: calc(env(safe-area-inset-top, 0px) + var(--notice-stack-height, 0px));
   }
+  .detail-nav {
+    margin-inline: -.5rem;
+    padding-block: .25rem;
+    justify-content: space-between;
+  }
+  .detail-nav .tab {
+    flex: 1 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: .25rem;
+    border-radius: var(--radius-field);
+    color: color-mix(in oklab, var(--color-base-content) 78%, var(--color-base-100));
+  }
+  .detail-nav .tab-active {
+    background: color-mix(in oklab, var(--color-info) 12%, var(--color-base-100));
+    color: var(--color-info);
+    font-weight: 600;
+  }
+  .detail-nav .tab:focus-visible { outline-offset: -2px; }
   html:has(#toast-stack > .t-toast) { scroll-padding-top: var(--notice-stack-height, 0px); }
   #toast-stack button { width: 44px; height: 44px; margin: 0; }
   #toast-stack:has([data-initial-notice]) { position: static; pointer-events: auto; }
