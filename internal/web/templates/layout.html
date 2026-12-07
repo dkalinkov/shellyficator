@@ -77,7 +77,21 @@
         <p class="project-version" aria-label="App version">
           v{{ .Version }}
         </p>
-        <div class="project-actions">
+        {{ if not .HomeAssistant }}
+          <button
+            id="project-menu-toggle"
+            type="button"
+            popovertarget="project-actions"
+            class="btn btn-ghost h-11 gap-1.5 px-2.5 text-sm"
+            hidden
+          >
+            Menu
+            <svg class="icon size-3.5" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        {{ end }}
+        <div id="project-actions" class="project-actions">
           <a
             href="{{ base }}/settings"
             class="project-action"

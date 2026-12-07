@@ -283,7 +283,7 @@
   .project-action { min-height: 40px; min-width: 40px; }
 }
 
-@media (max-width: 639px) {
+@media (width < 40rem) {
   .project-header-inner { min-height: 60px; padding: 10px 12px; column-gap: 8px; }
   .brand { gap: 5px; }
   .brand-name { font-size: 20px; letter-spacing: -.8px; }
@@ -294,6 +294,34 @@
   .project-action { min-height: 40px; width: 40px; padding: 0; }
   .project-action > span, .project-action .external-icon, .project-action-divider { display: none; }
   .project-action svg { width: 18px; height: 18px; }
+  .project-header-inner:has(#project-menu-toggle:not([hidden]), .project-actions > :only-child) {
+    padding-block: 8px;
+  }
+  .project-actions[popover]:not(:popover-open) { display: none; }
+  .project-actions:popover-open {
+    position: absolute;
+    inset: auto 12px auto auto;
+    margin: 0;
+    display: grid;
+    width: min(12rem, calc(100vw - 24px));
+    padding: 4px;
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 18%, transparent);
+    border-radius: var(--radius-box);
+    background: var(--color-base-200);
+    box-shadow: 0 8px 20px rgb(0 0 0 / .24);
+  }
+  .project-utilities:has(:popover-open) #project-menu-toggle { background: var(--color-base-300); }
+  .project-utilities:has(:popover-open) #project-menu-toggle svg { rotate: 180deg; }
+  .project-actions:popover-open .project-action, .project-actions > .project-action:only-child {
+    width: 100%;
+    min-height: 44px;
+    justify-content: start;
+    padding-inline: 12px;
+    font-size: .875rem;
+  }
+  .project-actions:popover-open .project-action > span,
+  .project-actions > .project-action:only-child > span { display: inline; }
+  .project-actions:popover-open .external-icon { display: block; width: 14px; margin-left: auto; }
 }
 
 /* Keep location and tags together while giving long device names their own line. */
@@ -360,6 +388,7 @@
 @media (max-width: 359px) {
   .project-header-inner { flex-wrap: wrap; row-gap: 4px; }
   .project-utilities { margin-left: auto; }
+  .project-actions > .project-action:only-child svg { display: none; }
 }
 
 .login-page {
