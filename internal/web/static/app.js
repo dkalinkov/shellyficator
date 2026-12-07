@@ -128,6 +128,23 @@ for (const name of ['htmx:responseError', 'htmx:sendError', 'htmx:timeout']) {
     showToast(message, 'error');
   });
 }
+const projectMenuToggle = document.getElementById('project-menu-toggle');
+if (projectMenuToggle && 'showPopover' in HTMLElement.prototype) {
+  const actions = document.getElementById('project-actions');
+  const phone = matchMedia('(width < 40rem)');
+  function adaptProjectMenu() {
+    actions.toggleAttribute('popover', phone.matches);
+    projectMenuToggle.hidden = !phone.matches;
+  }
+  actions.addEventListener('beforetoggle', event => {
+    if (event.newState === 'open') {
+      actions.style.top = (scrollY + projectMenuToggle.getBoundingClientRect().bottom + 4) + 'px';
+    }
+  });
+  phone.addEventListener('change', adaptProjectMenu);
+  adaptProjectMenu();
+}
+
 const inventoryFilterToggle = document.getElementById('inventory-filter-toggle');
 if (inventoryFilterToggle) {
   inventoryFilterToggle.hidden = false;
