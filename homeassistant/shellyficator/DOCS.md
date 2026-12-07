@@ -12,6 +12,12 @@ For protected devices, set **Shared device password** and restart the app.
 Shellyficator uses the password with the device username `admin` for reads
 and firmware updates you confirm.
 
+## Firmware updates
+
+If an update shows **Update failed** or **Update not verified**, refresh the
+device. Shellyficator clears the badge once the device reports the requested
+version and has finished any staged update. [Firmware guide](https://github.com/dkalinkov/shellyficator/blob/main/docs/wiki/firmware.md)
+
 ## Network
 
 Keep port 8090 free on the host. For devices across VLANs, use **Advanced discovery**
