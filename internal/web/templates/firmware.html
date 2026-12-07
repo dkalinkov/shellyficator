@@ -1,7 +1,7 @@
 {{ define "firmware-dialog" }}
   <dialog
     id="firmware-dialog"
-    class="modal motion-reduce:transition-none"
+    class="modal open:backdrop-blur-xs motion-reduce:transition-none"
     aria-labelledby="firmware-plan-title"
   >
     <div
@@ -20,7 +20,7 @@
       <main
         id="main"
         hx-disable
-        class="mx-auto my-8 w-[min(576px,calc(100vw-24px))] rounded-box border border-base-content/20 bg-base-200"
+        class="mx-auto my-2 w-[min(576px,calc(100vw-16px))] sm:my-8 rounded-box border border-base-content/20 bg-base-200"
       >
         {{ template "firmware-plan" . }}
       </main>
@@ -36,7 +36,6 @@
     hx-swap="none"
     hx-disabled-elt="find fieldset"
     data-firmware-form
-    data-firmware-running="{{ .Running }}"
   >
     <input type="hidden" name="csrf" value="{{ .CSRF }}" />
     <input type="hidden" name="confirm" value="update" />
@@ -51,107 +50,131 @@
         hx-sync="this:drop"
       ></div>
     {{ end }}
-    <fieldset>
-      <div class="flex items-start justify-between gap-3 border-b border-base-content/10 px-4 py-3">
-        <div class="min-w-0">
-          <h2 id="firmware-plan-title" class="text-base font-semibold">
+    {{ $canSelect := .CanSelect }}
+    <fieldset class="min-w-0">
+      <div class="flex items-start justify-between gap-3 px-4 pt-3 pb-2 sm:px-5">
+        <div class="min-w-0 py-1">
+          <h2 id="firmware-plan-title" class="text-xl leading-tight font-semibold tracking-tight">
             {{ if .Running }}
               Firmware update progress
             {{ else }}
               Update firmware
             {{ end }}
           </h2>
-          {{ if not .Running }}
-            <p class="mt-1 text-sm text-base-content/75">
-              Devices restart; outputs may briefly turn off.
+          {{ if $canSelect }}
+            <p class="mt-1 text-sm text-pretty text-base-content/75">
+              Devices restart. Outputs may turn off briefly.
             </p>
           {{ end }}
         </div>
         <button
           id="firmware-dialog-close"
           type="button"
-          class="btn btn-ghost btn-square btn-xs shrink-0 pointer-coarse:size-10"
+          class="btn btn-ghost btn-square size-11 shrink-0 text-base-content/65"
           data-firmware-close
           aria-label="Close firmware dialog"
         >
           <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
         </button>
       </div>
-      {{ if .Rows }}
-        {{ if not .Running }}
-          <div class="flex justify-end px-4 pt-2">
+      {{ if $canSelect }}
+        <div class="mx-4 sm:mx-5 flex min-h-11 items-center justify-between gap-2">
+          <span class="text-sm text-base-content/75" role="status" data-firmware-selection>
+            {{ .Selected }} selected
+          </span>
+          {{ if gt (len .Rows) 1 }}
             <button
               type="button"
-              class="btn btn-xs btn-ghost pointer-coarse:min-h-10"
+              class="btn btn-ghost btn-sm -mr-3 h-11 shrink-0"
               data-firmware-select-stable
             >
               Select stable
             </button>
-          </div>
-        {{ end }}
-        <div class="divide-y divide-base-content/10 px-4">
+          {{ end }}
+        </div>
+      {{ end }}
+      {{ if .Rows }}
+        <div class="divide-y divide-base-content/10 px-4 sm:px-5">
           {{ range .Rows }}
-            <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 py-2.5">
-              <input
-                id="firmware-choice-{{ .ID }}"
-                class="checkbox checkbox-sm mt-1"
-                type="checkbox"
-                name="device"
-                value="{{ .ID }}"
-                data-has-stable="{{ ne .Stable "" }}"
-                {{ if .Selected }}checked{{ end }}
-                {{ if .DisabledReason }}disabled{{ end }}
-              />
-              <div
-                class="grid min-w-0 items-center gap-x-3 gap-y-1 {{ if or .Stable .Beta }}
-                  sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)]
-                {{ end }}"
-              >
-                <label
-                  for="firmware-choice-{{ .ID }}"
-                  class="flex min-h-10 cursor-pointer flex-col justify-center text-sm leading-snug font-medium wrap-anywhere"
-                >
-                  <span>{{ .Name }}</span>
-                  <span class="mt-0.5 text-xs font-normal text-base-content/70">
-                    Installed
-                    <span class="font-mono wrap-anywhere">{{ .Installed }}</span>
-                  </span>
+            <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,38%)] items-center gap-x-3 py-2">
+              <input type="hidden" name="from_{{ .ID }}" value="{{ .Installed }}" />
+              <input type="hidden" name="target_stable_{{ .ID }}" value="{{ .Stable }}" />
+              <input type="hidden" name="target_beta_{{ .ID }}" value="{{ .Beta }}" />
+              {{ if $canSelect }}
+                <label class="flex min-h-11 cursor-pointer items-center gap-2">
+                  <input
+                    id="firmware-choice-{{ .ID }}"
+                    class="checkbox checkbox-sm shrink-0"
+                    type="checkbox"
+                    name="device"
+                    value="{{ .ID }}"
+                    data-has-stable="{{ ne .Stable "" }}"
+                    {{ if .Selected }}checked{{ end }}
+                    {{ if .DisabledReason }}disabled{{ end }}
+                  />
+                  {{ template "firmware-device-label" . }}
                 </label>
-                <input type="hidden" name="from_{{ .ID }}" value="{{ .Installed }}" />
-                <input type="hidden" name="target_stable_{{ .ID }}" value="{{ .Stable }}" />
-                <input type="hidden" name="target_beta_{{ .ID }}" value="{{ .Beta }}" />
-                {{ if or .Stable .Beta }}
+              {{ else }}
+                <div class="col-span-full">{{ template "firmware-device-label" . }}</div>
+              {{ end }}
+              {{ if and $canSelect (or .Stable .Beta) }}
+                {{ if and .Stable .Beta }}
                   <select
-                    class="select select-sm w-full min-w-0 text-sm sm:col-start-2 sm:row-start-1 pointer-coarse:min-h-10 pointer-coarse:text-base"
+                    id="firmware-stage-{{ .ID }}"
+                    class="select select-sm h-11 w-full min-w-0 bg-base-100 text-sm"
                     name="stage_{{ .ID }}"
                     aria-label="Firmware version for {{ .Name }}"
                     {{ if .DisabledReason }}disabled{{ end }}
                   >
-                    {{ if .Stable }}<option value="stable">Stable · {{ .Stable }}</option>{{ end }}
-                    {{ if .Beta }}
-                      <option value="beta">Beta · {{ .Beta }}</option>
-                    {{ end }}
+                    <option value="stable">Stable {{ .Stable }}</option>
+                    <option value="beta">Beta {{ .Beta }}</option>
                   </select>
-                {{ end }}
-                {{ if .State.HasResult }}
-                  <p
-                    class="flex items-start gap-2 text-xs leading-relaxed wrap-anywhere sm:col-span-full {{ toneClass .State.Tone }}"
-                  >
-                    {{ if .State.Active }}
-                      <span
-                        class="loading loading-spinner loading-xs mt-0.5 shrink-0 motion-reduce:animate-none"
-                        aria-hidden="true"
-                      ></span>
+                {{ else }}
+                  <input
+                    type="hidden"
+                    name="stage_{{ .ID }}"
+                    value="{{ if .Stable -}}
+                      stable
+                    {{- else -}}
+                      beta
+                    {{- end }}"
+                    {{ if .DisabledReason }}disabled{{ end }}
+                  />
+                  <span class="ps-3 text-sm wrap-anywhere">
+                    <span class="sr-only">Update to</span>
+                    {{ if .Stable }}
+                      Stable
+                      {{ .Stable }}
+                    {{ else }}
+                      Beta
+                      {{ .Beta }}
                     {{ end }}
-                    <span>{{ .State.Label }} · {{ .State.Message }}</span>
-                  </p>
+                  </span>
                 {{ end }}
-                {{ if and .DisabledReason (not .State.Active) }}
-                  <p class="text-xs leading-relaxed text-base-content/70 sm:col-span-full">
-                    {{ .DisabledReason }}
-                  </p>
-                {{ end }}
-              </div>
+              {{ end }}
+              {{ if .State.HasResult }}
+                <p
+                  class="col-span-full mt-1 flex items-start gap-2 text-sm leading-relaxed wrap-anywhere {{ toneClass .State.Tone }}"
+                >
+                  {{ if .State.Active }}
+                    <span
+                      class="loading loading-spinner loading-xs mt-0.5 shrink-0 motion-reduce:animate-none"
+                      aria-hidden="true"
+                    ></span>
+                  {{ end }}
+                  <span>
+                    <strong class="block font-medium">{{ .State.Label }}</strong>
+                    {{ .State.Message }}
+                  </span>
+                </p>
+              {{ end }}
+              {{ if and .DisabledReason (not .State.Active) }}
+                <p
+                  class="col-span-full mt-1 text-sm leading-relaxed wrap-anywhere text-base-content/70"
+                >
+                  {{ .DisabledReason }}
+                </p>
+              {{ end }}
             </div>
           {{ end }}
         </div>
@@ -165,32 +188,42 @@
         hidden
       ></p>
       <div
-        class="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-base-content/10 bg-base-200 px-4 py-3"
+        class="sticky bottom-0 bg-base-200 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:px-5"
       >
-        <span class="mr-auto text-xs text-base-content/70" role="status" data-firmware-selection>
-          {{ .Selected }} selected
-        </span>
-        <a
-          id="firmware-dialog-cancel"
-          href="{{ base }}/"
-          class="btn btn-sm btn-ghost pointer-coarse:min-h-10"
-          data-firmware-close
-        >
-          {{ if .Running }}
-            Close
-          {{ else }}
-            Cancel
+        <div class="flex items-center justify-end gap-2">
+          <a
+            id="firmware-dialog-cancel"
+            href="{{ base }}/"
+            class="btn btn-sm h-11 {{ if $canSelect }}
+              btn-ghost px-4
+            {{ else }}
+              btn-outline
+            {{ end }}"
+            data-firmware-close
+          >
+            {{ if $canSelect }}
+              Cancel
+            {{ else }}
+              Close
+            {{ end }}
+          </a>
+          {{ if $canSelect }}
+            <button type="submit" class="btn btn-primary h-11" data-firmware-submit>
+              Update selected devices
+            </button>
           {{ end }}
-        </a>
-        <button
-          type="submit"
-          class="btn btn-sm btn-primary pointer-coarse:min-h-10"
-          data-firmware-submit
-          {{ if or .Running (eq .Selected 0) }}disabled{{ end }}
-        >
-          Update {{ .Selected }} {{ if eq .Selected 1 }}device{{ else }}devices{{ end }}
-        </button>
+        </div>
       </div>
     </fieldset>
   </form>
+{{ end }}
+
+{{ define "firmware-device-label" }}
+  <span class="block min-w-0 wrap-anywhere">
+    <span class="block font-medium leading-snug">{{ .Name }}</span>
+    <span class="mt-0.5 block text-xs leading-snug text-base-content/70">
+      Installed
+      <span class="font-mono">{{ .Installed }}</span>
+    </span>
+  </span>
 {{ end }}

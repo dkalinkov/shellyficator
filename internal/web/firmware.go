@@ -22,6 +22,18 @@ type FirmwarePlanPage struct {
 	URL             string
 }
 
+func (p FirmwarePlanPage) CanSelect() bool {
+	if p.Running {
+		return false
+	}
+	for _, row := range p.Rows {
+		if row.DisabledReason == "" {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Server) firmwarePlan(e *core.RequestEvent) error {
 	page := FirmwarePlanPage{PageMeta: s.pageMeta(e, "Update firmware"), Running: s.devices.FirmwareRunning(), URL: e.Request.URL.RequestURI()}
 	var devices []domain.Device
