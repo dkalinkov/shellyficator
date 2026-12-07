@@ -14,6 +14,7 @@ var assets embed.FS
 
 func parseTemplates() (*template.Template, error) {
 	functions := template.FuncMap{
+		"formatTime": formatTime,
 		"toneClass":  toneClass,
 		"badgeClass": badgeClass,
 		"base":       func() string { return "" },

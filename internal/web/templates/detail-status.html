@@ -1,11 +1,11 @@
 {{ define "detail-heading" }}
   <header
     id="device-heading"
-    class="mt-5 mb-6 grid items-start gap-4 min-[801px]:grid-cols-[minmax(0,1fr)_280px]
+    class="mt-1 mb-4 grid items-start gap-4 sm:mt-5 sm:mb-6 min-[801px]:grid-cols-[minmax(0,1fr)_280px]
       min-[1101px]:grid-cols-[minmax(0,1fr)_320px] min-[1101px]:gap-6"
   >
-    <div class="grid min-w-0 gap-3">
-      <div class="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+    <div class="detail-heading-content grid min-w-0 gap-3">
+      <div class="detail-heading-name flex flex-wrap items-baseline gap-x-4 gap-y-2">
         <h1
           class="min-w-0 max-w-full text-2xl leading-tight font-semibold tracking-tight
             wrap-anywhere xl:text-3xl"
@@ -14,7 +14,7 @@
         </h1>
         <a
           href="#notes"
-          class="link link-hover inline-flex min-h-7 max-w-full items-baseline gap-1.5 text-lg
+          class="detail-room link link-hover inline-flex min-h-7 max-w-full items-baseline gap-1.5 text-lg
             leading-tight font-medium wrap-anywhere
             text-[var(--label-color,var(--color-info))] pointer-coarse:min-h-10"
           data-room-label="{{ .Device.Room }}"
@@ -29,7 +29,7 @@
           {{ end }}
         </a>
       </div>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 max-[480px]:grid">
+      <div class="detail-heading-meta flex flex-wrap items-center gap-x-3 gap-y-2">
         <div class="flex min-w-0 flex-wrap items-center gap-2">
           <span
             class="badge badge-sm badge-soft min-h-7 {{ badgeClass .Detail.Table.ConnectivityTone }}"
@@ -61,7 +61,7 @@
         </div>
         {{ with .Device.Tags }}
           <div
-            class="flex min-w-0 flex-wrap items-center gap-2 min-[801px]:border-l
+            class="detail-tags flex min-w-0 flex-wrap items-center gap-2 min-[801px]:border-l
               min-[801px]:border-base-content/15 min-[801px]:pl-3"
           >
             {{ range . }}
@@ -79,7 +79,7 @@
         {{ end }}
       </div>
     </div>
-    <div class="grid w-full max-w-80 grid-cols-2 items-start gap-2">
+    <div class="grid w-full grid-cols-2 items-start gap-2 sm:max-w-80">
       <form
         class="min-w-0"
         action="{{ base }}/devices/{{ .Device.ID }}/refresh"
@@ -88,7 +88,10 @@
         {{ template "detail-action-attributes" }}
       >
         {{ template "detail-action-csrf" .CSRF }}
-        <button type="submit" class="btn btn-sm btn-outline w-full pointer-coarse:min-h-10">
+        <button
+          type="submit"
+          class="btn btn-sm btn-outline w-full max-sm:min-h-11 sm:pointer-coarse:min-h-10"
+        >
           <svg class="icon" aria-hidden="true">
             <use href="#icon-refresh"></use>
           </svg>
@@ -96,7 +99,7 @@
         </button>
       </form>
       <a
-        class="btn btn-sm btn-info btn-soft w-full pointer-coarse:min-h-10"
+        class="btn btn-sm btn-info btn-soft w-full max-sm:min-h-11 sm:pointer-coarse:min-h-10"
         href="{{ .Device.Address }}"
         target="_blank"
         rel="noopener noreferrer"
@@ -112,7 +115,9 @@
 
 {{ define "detail-overview" }}
   <section id="overview" class="scroll-mt-18" aria-label="Device overview">
-    <dl class="my-6 grid grid-cols-2 gap-2 min-[481px]:grid-cols-3 min-[481px]:gap-3">
+    <dl
+      class="detail-readings my-6 grid grid-cols-2 gap-2 min-[481px]:grid-cols-3 min-[481px]:gap-3"
+    >
       {{ range .Detail.Summary }}
         <div
           class="stat min-w-0 rounded-box border border-base-content/10 bg-base-200/50 px-4
@@ -228,7 +233,11 @@
                   {{ end }}"
                   aria-hidden="true"
                 ></span>
-              {{ end }}{{ .Value }}
+              {{ end }}{{ if .Time.IsZero }}
+                {{ .Value }}
+              {{ else }}
+                {{ template "detail-time" .Time }}
+              {{ end }}
             </span>
           </dd>
         </div>
@@ -238,7 +247,11 @@
 {{ end }}
 
 {{ define "detail-identity" }}
-  <section class="card card-sm card-border min-w-0 bg-base-200/50" aria-labelledby="identity-title">
+  <section
+    id="device-information"
+    class="card card-sm card-border min-w-0 scroll-mt-18 bg-base-200/50"
+    aria-labelledby="identity-title"
+  >
     <div class="border-b border-base-content/10 p-4">
       <h2 id="identity-title" class="card-title">
         <svg class="icon text-info" aria-hidden="true">
@@ -256,4 +269,19 @@
       {{ end }}
     </dl>
   </section>
+{{ end }}
+
+{{ define "detail-time" }}
+  {{ if .IsZero }}
+    Never
+  {{ else }}
+    <time
+      class="detail-time"
+      datetime="{{ .Format "2006-01-02T15:04:05.000Z07:00" }}"
+      title="{{ formatTime . }}"
+    >
+      <span data-clock>{{ .Local.Format "15:04 MST" }}</span>
+      <span data-date>{{ .Local.Format "2 Jan 2006" }}</span>
+    </time>
+  {{ end }}
 {{ end }}

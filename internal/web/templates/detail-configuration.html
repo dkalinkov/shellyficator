@@ -184,9 +184,9 @@
                   <span class="badge badge-xs badge-soft badge-secondary">Approved baseline</span>
                 {{ end }}
               </p>
-              <time class="text-[11px] text-base-content/60" datetime="{{ .CapturedISO }}">
-                {{ .Captured }}
-              </time>
+              <span class="text-xs text-base-content/65">
+                {{ template "detail-time" .Captured }}
+              </span>
             </div>
             {{ if .Firmware }}
               <span class="mt-1 block text-[11px] text-base-content/60">

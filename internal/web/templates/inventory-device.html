@@ -200,7 +200,7 @@
               class="restart-indicator btn btn-ghost btn-square btn-xs text-warning
                 pointer-coarse:size-10"
               aria-label="Restart required for {{ .Name }}"
-              data-tooltip="Restart required&#10;Status checked · {{ .Info.LastChecked }}"
+              data-tooltip="Restart required&#10;Status checked {{ formatTime .Info.LastChecked }}"
             >
               <svg class="icon" aria-hidden="true">
                 <use href="#icon-refresh"></use>

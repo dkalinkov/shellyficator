@@ -147,7 +147,7 @@ func TestManualRefreshWaitsForSettingsAndReturnsUpdatedTable(t *testing.T) {
 		t.Fatal("manual table response did not finish")
 	}
 	body := response.Body.String()
-	if response.Code != 200 || !strings.Contains(renderedText(body), "Detached") || !strings.Contains(body, "Settings last read ·") || strings.Contains(body, "Settings unavailable") || strings.Contains(body, "Cached ·") {
+	if response.Code != 200 || !strings.Contains(renderedText(body), "Detached") || !strings.Contains(body, "Settings last read") || strings.Contains(body, "Settings unavailable") || strings.Contains(body, "Cached ·") {
 		t.Fatalf("manual refresh returned stale or misleading table: %s", body)
 	}
 }

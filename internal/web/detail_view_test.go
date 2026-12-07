@@ -302,7 +302,7 @@ func TestDeviceDetailShowsDistinctLastSeenTime(t *testing.T) {
 			for _, metric := range view.Network {
 				if metric.Label == "Last seen" {
 					found = true
-					if metric.Value != formatStoredTime(test.lastSeen) {
+					if !metric.Time.Equal(record.GetDateTime("last_seen").Time()) {
 						t.Fatal("last-seen value changed")
 					}
 				}
