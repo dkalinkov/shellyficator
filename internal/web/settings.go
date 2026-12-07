@@ -9,9 +9,9 @@ import (
 )
 
 type watchGroupView struct {
-	ID                 domain.WatchGroup
-	Label, Description string
-	Warn               bool
+	ID                       domain.WatchGroup
+	Label, Hint, Description string
+	Warn                     bool
 }
 
 type settingsPage struct {
@@ -54,8 +54,8 @@ func (s *Server) settingsPage(e *core.RequestEvent) error {
 		{ID: domain.WatchTimers, Label: "Timers", Description: "Automatic on/off settings and their delays."},
 		{ID: domain.WatchAutomations, Label: "Script settings", Description: "Script component settings, such as name and start-on-boot, when reported by the device. Script code and running state are not compared."},
 		{ID: domain.WatchConnectivity, Label: "Connectivity and access", Description: "Reported Wi-Fi, Ethernet, cloud, MQTT, Bluetooth, and access configuration. Password values are not compared."},
-		{ID: domain.WatchOther, Label: "Other settings", Description: "All remaining settings, including device names, protection limits, location, and unrecognized fields."},
-		{ID: domain.WatchMetadata, Label: "Device metadata", Description: "Configuration revision counters, firmware build identifiers, base MAC addresses, and component IDs."},
+		{ID: domain.WatchOther, Label: "Other settings", Hint: "Names, location, protection limits", Description: "All remaining settings, including device names, protection limits, location, and unrecognized fields."},
+		{ID: domain.WatchMetadata, Label: "Device metadata", Hint: "Revision counters and device IDs", Description: "Configuration revision counters, firmware build identifiers, base MAC addresses, and component IDs."},
 	}
 	for i := range page.Groups {
 		page.Groups[i].Warn = policy.Warn(page.Groups[i].ID)
