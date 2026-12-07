@@ -3,6 +3,16 @@
 Release notes of the Shellyficator version each app version runs. Full notes and
 downloads: <https://github.com/dkalinkov/shellyficator/releases>
 
+## 0.6.2
+
+- Clear failed or unverified firmware update badges when a refresh confirms
+  the device is running the requested version and has no remaining update step.
+- Reserve snapshots for captures, baseline approvals, and firmware updates.
+  Discard reads from a device's previous address after rediscovery.
+- Retry saving firmware results after a storage failure. Keep the update planner
+  available when watch preferences fail to load.
+- Document both Home Assistant and self-hosted installation.
+
 ## 0.6.1
 
 - Fix the Home Assistant app staying in "starting" state: its image health check now reaches the app.
