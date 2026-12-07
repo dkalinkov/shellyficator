@@ -1,75 +1,81 @@
 {{ define "settings" }}
   <!doctype html>
-  <html lang="en" data-theme="abyss">
+  <html lang="en" data-theme="abyss" class="max-sm:scroll-pb-20">
     {{ template "head" . }}
     <body class="min-h-screen bg-base-100 font-sans text-base-content">
       {{ template "page-tools" . }}{{ template "header" . }}
-      <main id="main" class="mx-auto my-8 w-[min(768px,calc(100vw-24px))]">
+      <main id="main" class="mx-auto w-full max-w-[800px] px-4 pt-2 pb-4 sm:py-8">
         <a
-          class="link text-sm"
+          class="btn btn-sm btn-ghost -ml-3 min-h-11 text-base-content/65"
           href="{{ if .DeviceID }}
             {{ base }}/devices/{{ .DeviceID }}
           {{ else }}
             {{ base }}/
           {{ end }}"
         >
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
           {{ if .DeviceID }}
             Back to device
           {{ else }}
             Back to devices
           {{ end }}
         </a>
-        <h1 class="mt-6 text-2xl font-semibold">Changes to watch</h1>
-        <p class="mt-2 text-sm leading-relaxed text-base-content/75">
+        <h1 class="mt-2 text-[1.75rem] leading-tight font-semibold tracking-tight sm:mt-4">
+          Changes to watch
+        </h1>
+        <p class="mt-2 text-sm leading-relaxed wrap-anywhere text-base-content/75">
           {{ if .DeviceID }}
-            Preferences for {{ .DeviceName }}.
+            {{ .DeviceName }}
           {{ else }}
-            App-wide preferences for all devices and users. Devices can override these choices.
+            App-wide defaults
           {{ end }}
-          Warn me highlights differences from each device’s approved baseline. Record only keeps
-          differences available without adding to warning counts.
         </p>
-        <p class="mt-3 text-sm leading-relaxed text-base-content/75">
-          Button actions defined in webhooks, schedules, script code, and external automations are
-          not currently captured. These preferences monitor the configuration reported by devices;
-          they cannot confirm that every button action still works.
+        <p class="mt-2 max-w-prose text-sm leading-relaxed text-base-content/75">
+          <strong class="font-medium text-base-content">Warn me</strong>
+          flags changes from the approved baseline.
+          <strong class="font-medium text-base-content">Record only</strong>
+          lists them without a warning.
         </p>
-        <form action="{{ base }}/settings" method="post" class="mt-6">
+        <form action="{{ base }}/settings" method="post" class="mt-4">
           <input type="hidden" name="csrf" value="{{ .CSRF }}" />
           <input type="hidden" name="device" value="{{ .DeviceID }}" />
           {{ if .DeviceID }}
-            <label class="mb-6 flex items-center gap-3 text-sm">
-              <input
-                class="checkbox checkbox-sm"
-                type="checkbox"
-                name="inherit"
-                value="true"
-                {{ if .Inherit }}checked{{ end }}
-              />
-              Use app-wide preferences
-            </label>
-            <p class="mb-4 text-xs text-base-content/75">
-              Uncheck to save the choices below for this device.
-              <a class="link" href="{{ base }}/settings">Edit app-wide preferences</a>
-              .
-            </p>
+            <div class="mb-3 text-sm">
+              <label class="flex min-h-11 cursor-pointer items-center gap-3 font-medium">
+                <input
+                  class="checkbox checkbox-sm"
+                  type="checkbox"
+                  name="inherit"
+                  value="true"
+                  aria-describedby="inherit-help"
+                  {{ if .Inherit }}checked{{ end }}
+                />
+                Use app-wide preferences
+              </label>
+              <p id="inherit-help" class="text-sm leading-relaxed text-base-content/75">
+                Uncheck to customize this device.
+              </p>
+              <a class="link inline-flex min-h-11 items-center" href="{{ base }}/settings">
+                Edit app-wide defaults
+              </a>
+            </div>
           {{ end }}
-          <div class="divide-y divide-base-content/10 border-y border-base-content/10">
+          <div class="divide-y divide-base-content/10">
             {{ range .Groups }}
               <div
-                class="flex flex-col gap-3 py-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
+                class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 sm:gap-x-6 sm:py-2"
               >
                 <div class="min-w-0">
-                  <label class="font-medium" for="watch-{{ .ID }}">{{ .Label }}</label>
-                  <p id="help-{{ .ID }}" class="mt-1 text-sm leading-relaxed text-base-content/75">
-                    {{ .Description }}
-                  </p>
+                  <label class="font-medium leading-snug" for="watch-{{ .ID }}">{{ .Label }}</label>
+                  {{ with .Hint }}
+                    <p class="mt-0.5 text-xs leading-snug text-base-content/70">{{ . }}</p>
+                  {{ end }}
                 </div>
                 <select
                   id="watch-{{ .ID }}"
                   name="{{ .ID }}"
                   aria-describedby="help-{{ .ID }}"
-                  class="select w-full shrink-0 sm:w-36"
+                  class="select col-start-2 row-start-1 h-11 w-32 bg-base-200 sm:w-36"
                 >
                   <option value="warn" {{ if .Warn }}selected{{ end }}>Warn me</option>
                   <option value="record" {{ if not .Warn }}selected{{ end }}>Record only</option>
@@ -77,11 +83,37 @@
               </div>
             {{ end }}
           </div>
-          <div class="mt-6 flex flex-wrap items-center gap-4">
-            <button class="btn btn-primary" type="submit">Save preferences</button>
-            <span class="text-xs text-base-content/75">
-              Device settings and approved baselines stay unchanged.
-            </span>
+          <details class="mt-2 text-sm leading-relaxed">
+            <summary
+              class="w-fit cursor-pointer content-center py-2 font-medium text-info min-h-11"
+            >
+              How comparisons work
+            </summary>
+            <div class="grid max-w-prose gap-3 pb-3 text-base-content/75">
+              <dl class="grid gap-2">
+                {{ range .Groups }}
+                  <div>
+                    <dt class="font-medium text-base-content">{{ .Label }}</dt>
+                    <dd id="help-{{ .ID }}">{{ .Description }}</dd>
+                  </div>
+                {{ end }}
+              </dl>
+              <p>
+                Comparisons cover reported settings. They exclude webhook actions, schedules, script
+                code, and external automations.
+              </p>
+              <p>
+                App-wide defaults apply to all users. Each device can use its own preferences.
+                Saving preferences leaves device settings and baselines unchanged.
+              </p>
+            </div>
+          </details>
+          <div
+            class="mt-2 bg-base-100 sm:mt-4 max-sm:sticky max-sm:bottom-0 max-sm:pt-2 max-sm:pb-[max(.5rem,env(safe-area-inset-bottom))]"
+          >
+            <button class="btn btn-primary max-sm:min-h-11 max-sm:w-full" type="submit">
+              Save preferences
+            </button>
           </div>
         </form>
       </main>
