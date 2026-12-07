@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/url"
 
-	"github.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"shellyficator/internal/domain"
 )
 

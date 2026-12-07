@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pocketbase/pocketbase/apis"
+	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"shellyficator/internal/domain"
 )
 

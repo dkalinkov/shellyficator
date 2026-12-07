@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"shellyficator/internal/devices"
 	"shellyficator/internal/domain"
 	"shellyficator/internal/inventory"

@@ -1,7 +1,7 @@
 package inventory
 
 import (
-	"github.com/pocketbase/pocketbase/core"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"shellyficator/internal/domain"
 )
 
