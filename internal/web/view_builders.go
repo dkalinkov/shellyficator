@@ -32,8 +32,8 @@ func deviceView(device domain.Device) DeviceView {
 		Address: device.Address, Generation: device.Generation,
 		Room: device.Room, Tags: device.Tags, TagsText: strings.Join(device.Tags, ", "),
 		Notes: device.Notes, Problem: device.Problem, AuthEnabled: device.AuthEnabled,
-		BaselineID:  device.BaselineID,
-		LastChecked: device.LastChecked, LastCaptured: device.LastCaptured,
+		BaselineID: device.BaselineID,
+		LastSeen:   device.LastSeen, LastChecked: device.LastChecked, LastCaptured: device.LastCaptured,
 		HasCapture: !device.LastCaptured.IsZero(),
 	}
 }

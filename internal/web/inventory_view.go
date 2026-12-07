@@ -15,6 +15,7 @@ type DeviceTable struct {
 	SignalValue, SignalTone                             string
 	Connectivity, ConnectivityTone, ConnectionInfo      string
 	ConnectivityIcon                                    string
+	Offline                                             bool
 	Configuration, ConfigurationTone, ConfigurationInfo string
 	Cloud                                               ConnectionState
 	Firmware                                            FirmwareView
@@ -81,6 +82,7 @@ func tableDevice(device domain.Device, baseline map[string]any, comparison domai
 	if device.IdentityMismatch {
 		view.Connectivity, view.ConnectivityTone, view.ConnectivityIcon = "Identity mismatch", "error", "warning"
 	} else if !device.Reachable {
+		view.Offline = true
 		view.Connectivity, view.ConnectivityTone = "Offline", "error"
 		view.ConnectivityIcon = "close-circle"
 	} else if device.ConsecutiveFailures > 0 {
