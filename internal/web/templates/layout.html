@@ -32,7 +32,6 @@
     Skip to content
   </a>
   {{ template "icons" . }}
-  {{ template "notifications" . }}
   <div
     id="app-tooltip"
     class="fixed z-100 max-w-[min(320px,calc(100vw-24px))] rounded-lg border
@@ -120,6 +119,7 @@
       </nav>
     </div>
   </header>
+  {{ template "notifications" . }}
 {{ end }}
 
 {{ define "notifications" }}
@@ -130,8 +130,18 @@
   >
     {{ if .Notice }}
       <div
-        class="alert alert-info pointer-events-auto text-sm shadow-xl"
-        role="status"
+        class="alert alert-soft pointer-events-auto text-sm wrap-anywhere shadow-xl {{ if eq .NoticeLevel "error" }}
+          alert-error
+        {{ else if eq .NoticeLevel "warning" }}
+          alert-warning
+        {{ else }}
+          alert-success
+        {{ end }}"
+        {{ if eq .NoticeLevel "error" }}
+          role="alert"
+        {{ else }}
+          role="status"
+        {{ end }}
         data-initial-notice
         data-level="{{ .NoticeLevel }}"
       >

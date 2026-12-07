@@ -3,7 +3,7 @@
   <html lang="en" data-theme="abyss">
     {{ template "head" . }}
     <body class="login-page min-h-screen font-sans">
-      {{ template "page-tools" . }}
+      {{ template "page-tools" . }}{{ template "notifications" . }}
       <main id="main" class="login-main">
         <div class="login-shell">
           {{ template "auth-hero" . }}
@@ -71,7 +71,7 @@
   <html lang="en" data-theme="abyss">
     {{ template "head" . }}
     <body class="login-page min-h-screen font-sans">
-      {{ template "page-tools" . }}
+      {{ template "page-tools" . }}{{ template "notifications" . }}
       <main id="main" class="login-main">
         <div class="login-shell">
           {{ template "auth-hero" . }}

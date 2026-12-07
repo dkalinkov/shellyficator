@@ -26,6 +26,13 @@ const toastStyles = {
   error: ['alert-error', 'close-circle'],
 };
 
+// Keep sticky device tabs and room headings below the mobile notice stack.
+if (toastStack && 'ResizeObserver' in window) {
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--notice-stack-height', toastStack.offsetHeight + 'px');
+  }).observe(toastStack);
+}
+
 function showToast(message, level = 'info') {
   if (!toastStack || !toastTemplate || typeof message !== 'string' || !message.trim()) return;
   if (!Object.hasOwn(toastStyles, level)) level = 'info';
