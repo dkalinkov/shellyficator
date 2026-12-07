@@ -278,7 +278,7 @@ func (s *Service) verifyFirmware(ctx context.Context, device domain.Device, befo
 				return
 			}
 			now := time.Now()
-			if firmwareStepPending(reading, u.Stage, u.TargetVersion) {
+			if reading.FirmwareStepPending(u.Stage, u.TargetVersion) {
 				targetSince, oldAfterRestart = time.Time{}, time.Time{}
 				message := "The device reports a staged update. Waiting for the remaining step before verifying the version."
 				if u.Message != message {
@@ -348,15 +348,6 @@ func readingUptime(reading domain.Reading) (float64, bool) {
 	sys, _ := reading.Status["sys"].(map[string]any)
 	value, ok := sys["uptime"].(float64)
 	return value, ok
-}
-
-func firmwareStepPending(reading domain.Reading, stage, target string) bool {
-	sys, _ := reading.Status["sys"].(map[string]any)
-	available, _ := sys["available_updates"].(map[string]any)
-	release, _ := available[stage].(map[string]any)
-	version, _ := release["version"].(string)
-	_, pending := release["nsteps"].(float64)
-	return pending && version == target
 }
 
 func firmwareChanged(before, after domain.Device) bool {

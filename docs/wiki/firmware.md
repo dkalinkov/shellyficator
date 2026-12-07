@@ -18,5 +18,7 @@ version even if the command response is lost. A failed post-update capture is
 reported separately from the installation result.
 
 If the app restarts after the command may have been sent, the result is
-unconfirmed. Check the installed version before retrying. Firmware commands
+unconfirmed. Refresh the device before retrying. A successful status read
+clears a failed or unconfirmed result when the device reports the requested
+version and no remaining update step. Firmware commands
 require explicit confirmation and there is no automatic rollback.

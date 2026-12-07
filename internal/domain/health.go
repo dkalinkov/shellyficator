@@ -45,6 +45,11 @@ func (d Device) ApplyReading(r Reading, capture bool, now time.Time) Device {
 		d.Name = r.Identity.Name
 	}
 	if r.Status != nil {
+		u := d.FirmwareUpdate
+		if u != nil && (u.Phase == "failed" || u.Phase == "unconfirmed") &&
+			u.TargetVersion != "" && u.TargetVersion == r.Identity.Version && !r.FirmwareStepPending(u.Stage, u.TargetVersion) {
+			d.FirmwareUpdate = nil
+		}
 		d.Status, d.LastStatusRead = r.Status, now
 		if !r.StatusReadAt.IsZero() {
 			d.LastStatusRead = r.StatusReadAt
