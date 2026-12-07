@@ -16,9 +16,10 @@ type watchGroupView struct {
 
 type settingsPage struct {
 	PageMeta
-	DeviceID, DeviceName string
-	Inherit              bool
-	Groups               []watchGroupView
+	DeviceID, DeviceName            string
+	Inherit                         bool
+	Groups                          []watchGroupView
+	DefaultWarnings, DefaultRecords []string
 }
 
 func (s *Server) watchPreferences() (domain.WatchPreferences, error) {
@@ -57,8 +58,17 @@ func (s *Server) settingsPage(e *core.RequestEvent) error {
 		{ID: domain.WatchOther, Label: "Other settings", Hint: "Names, location, protection limits", Description: "All remaining settings, including device names, protection limits, location, and unrecognized fields."},
 		{ID: domain.WatchMetadata, Label: "Device metadata", Hint: "Revision counters and device IDs", Description: "Configuration revision counters, firmware build identifiers, base MAC addresses, and component IDs."},
 	}
+	defaults := preferences.ForDevice("")
 	for i := range page.Groups {
-		page.Groups[i].Warn = policy.Warn(page.Groups[i].ID)
+		group := &page.Groups[i]
+		group.Warn = policy.Warn(group.ID)
+		if id != "" {
+			if defaults.Warn(group.ID) {
+				page.DefaultWarnings = append(page.DefaultWarnings, group.Label)
+			} else {
+				page.DefaultRecords = append(page.DefaultRecords, group.Label)
+			}
+		}
 	}
 	return s.render(e, "settings", page)
 }

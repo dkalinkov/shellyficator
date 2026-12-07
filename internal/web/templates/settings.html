@@ -30,37 +30,80 @@
             App-wide defaults
           {{ end }}
         </p>
-        <p class="mt-2 max-w-prose text-sm leading-relaxed text-base-content/75">
-          <strong class="font-medium text-base-content">Warn me</strong>
-          flags changes from the approved baseline.
-          <strong class="font-medium text-base-content">Record only</strong>
-          lists them without a warning.
-        </p>
-        <form action="{{ base }}/settings" method="post" class="mt-4">
+        <form
+          action="{{ base }}/settings"
+          method="post"
+          class="{{ if .DeviceID }}
+            mt-4
+          {{ else }}
+            mt-2
+          {{ end }}"
+        >
           <input type="hidden" name="csrf" value="{{ .CSRF }}" />
           <input type="hidden" name="device" value="{{ .DeviceID }}" />
           {{ if .DeviceID }}
-            <div class="mb-3 text-sm">
-              <label class="flex min-h-11 cursor-pointer items-center gap-3 font-medium">
-                <input
-                  class="checkbox checkbox-sm"
-                  type="checkbox"
-                  name="inherit"
-                  value="true"
-                  aria-describedby="inherit-help"
-                  {{ if .Inherit }}checked{{ end }}
-                />
-                Use app-wide preferences
+            <fieldset class="mb-3 grid max-w-sm grid-cols-2 gap-1 rounded-box bg-base-200 p-1">
+              <legend class="sr-only">Preference source for {{ .DeviceName }}</legend>
+              <label class="watch-source">
+                <input type="radio" name="inherit" value="true" {{ if .Inherit }}checked{{ end }} />
+                App-wide defaults
               </label>
-              <p id="inherit-help" class="text-sm leading-relaxed text-base-content/75">
-                Uncheck to customize this device.
-              </p>
-              <a class="link inline-flex min-h-11 items-center" href="{{ base }}/settings">
-                Edit app-wide defaults
-              </a>
+              <label class="watch-source">
+                <input
+                  type="radio"
+                  name="inherit"
+                  value="false"
+                  {{ if not .Inherit }}checked{{ end }}
+                />
+                Custom
+              </label>
+            </fieldset>
+          {{ end }}
+          <p class="mt-2 max-w-prose text-sm leading-relaxed text-base-content/75">
+            <strong class="font-medium text-base-content">Warn me</strong>
+            flags changes from the approved baseline.
+            <strong class="font-medium text-base-content">Record only</strong>
+            lists them without a warning.
+          </p>
+          {{ if .DeviceID }}
+            <div
+              class="inherited-rules mt-3 rounded-box border border-base-content/10 bg-base-200/50 px-4 py-3"
+            >
+              <dl class="grid grid-cols-2 gap-x-4 text-sm">
+                <div>
+                  <dt class="font-semibold">Warn me</dt>
+                  <dd class="mt-2">
+                    <ul class="grid gap-1.5 text-base-content/80">
+                      {{ range .DefaultWarnings }}
+                        <li>{{ . }}</li>
+                      {{ else }}
+                        <li>None</li>
+                      {{ end }}
+                    </ul>
+                  </dd>
+                </div>
+                <div>
+                  <dt class="font-semibold">Record only</dt>
+                  <dd class="mt-2">
+                    <ul class="grid gap-1.5 text-base-content/80">
+                      {{ range .DefaultRecords }}
+                        <li>{{ . }}</li>
+                      {{ else }}
+                        <li>None</li>
+                      {{ end }}
+                    </ul>
+                  </dd>
+                </div>
+              </dl>
             </div>
           {{ end }}
-          <div class="divide-y divide-base-content/10">
+          <div
+            class="watch-editors {{ if .DeviceID }}
+              mt-3
+            {{ else }}
+              mt-4
+            {{ end }} divide-y divide-base-content/10"
+          >
             {{ range .Groups }}
               <div
                 class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 sm:gap-x-6 sm:py-2"
@@ -83,6 +126,14 @@
               </div>
             {{ end }}
           </div>
+          {{ if .DeviceID }}
+            <a
+              class="link link-hover mt-1 inline-flex min-h-11 items-center text-sm text-info"
+              href="{{ base }}/settings"
+            >
+              Edit app-wide defaults
+            </a>
+          {{ end }}
           <details class="mt-2 text-sm leading-relaxed">
             <summary
               class="w-fit cursor-pointer content-center py-2 font-medium text-info min-h-11"
