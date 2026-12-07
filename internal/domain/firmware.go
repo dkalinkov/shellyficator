@@ -22,3 +22,12 @@ func (u *FirmwareUpdate) Active() bool {
 	}
 	return false
 }
+
+func (r Reading) FirmwareStepPending(stage, target string) bool {
+	sys, _ := r.Status["sys"].(map[string]any)
+	available, _ := sys["available_updates"].(map[string]any)
+	release, _ := available[stage].(map[string]any)
+	version, _ := release["version"].(string)
+	_, pending := release["nsteps"].(float64)
+	return pending && version == target
+}

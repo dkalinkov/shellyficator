@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Clear failed or unverified firmware update badges when a refresh confirms
+  the device is running the requested version and has no remaining update step.
 - Reserve snapshots for captures, baseline approvals, and firmware updates.
   Discard reads from a device's previous address after rediscovery.
 - Retry saving firmware results after a storage failure. Keep the update planner
