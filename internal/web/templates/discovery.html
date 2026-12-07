@@ -45,95 +45,122 @@
       >
         Advanced discovery
       </summary>
-      {{ if .RememberedNetworks }}
-        <div class="mt-4">
-          <p class="text-sm text-base-content/65">
-            Discover also checks these networks, where earlier scans found devices.
-          </p>
-          <ul class="mt-2 flex flex-col gap-2">
-            {{ range .RememberedNetworks }}
-              <li class="flex flex-wrap items-center gap-2">
-                <span class="font-mono text-sm">{{ . }}</span>
-                <form action="{{ base }}/discover" method="post">
-                  <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
-                  <input type="hidden" name="target" value="{{ . }}" />
-                  <button class="btn btn-sm btn-outline" type="submit">
-                    Scan now
-                    <span class="sr-only">{{ . }}</span>
-                  </button>
-                </form>
-                <form action="{{ base }}/discovery/networks/forget" method="post">
-                  <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
-                  <input type="hidden" name="network" value="{{ . }}" />
-                  <button class="btn btn-sm btn-ghost" type="submit">
-                    Forget
-                    <span class="sr-only">{{ . }}</span>
-                  </button>
-                </form>
-              </li>
-            {{ end }}
-          </ul>
-        </div>
-      {{ end }}
-      {{ if .Networks }}
-        <div class="mt-4 flex flex-wrap gap-2">
-          {{ range .Networks }}
-            <form action="{{ base }}/discover" method="post">
-              <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
-              <input type="hidden" name="target" value="{{ .Prefix }}" />
-              <button class="btn btn-sm btn-outline" type="submit">
-                Scan
-                {{ .Prefix }}
-              </button>
-            </form>
-          {{ end }}
-        </div>
-      {{ end }}
-      <form
-        action="{{ base }}/discover"
-        method="post"
-        class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
+      <div
+        class="grid max-w-xl gap-4 rounded-box border border-base-content/15 bg-base-200/60 p-3 sm:mt-2 sm:p-4"
       >
-        <input type="hidden" name="csrf" value="{{ .CSRF }}" />
-        <div class="flex grow flex-col gap-2">
-          <label for="target">Address or subnet</label>
+        <form
+          action="{{ base }}/discover"
+          method="post"
+          class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-1"
+        >
+          <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+          <label for="target" class="col-span-full text-sm font-medium">Address or subnet</label>
           <input
             id="target"
             name="target"
-            class="input w-full font-mono text-sm"
-            placeholder="192.168.1.0/24 or 192.168.1.31"
+            class="input h-11 w-full min-w-0 bg-base-100 font-mono text-base"
+            placeholder="192.168.1.0/24"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
             required
           />
-        </div>
-        <button class="btn btn-outline" type="submit">Scan</button>
-      </form>
+          <button type="submit" class="btn btn-outline h-11 px-4">Scan</button>
+        </form>
+        {{ if .RememberedNetworks }}
+          <section aria-labelledby="saved-networks-title">
+            <h2 id="saved-networks-title" class="text-sm font-medium">Saved networks</h2>
+            <p class="mt-0.5 text-xs text-base-content/70">Included in automatic discovery.</p>
+            <ul class="mt-1 grid">
+              {{ range .RememberedNetworks }}
+                <li class="flex min-w-0 items-center gap-1">
+                  <span class="min-w-0 flex-1 font-mono text-sm wrap-anywhere">{{ . }}</span>
+                  <form action="{{ base }}/discovery/networks/forget" method="post">
+                    <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+                    <input type="hidden" name="network" value="{{ . }}" />
+                    <button
+                      class="btn btn-sm btn-ghost h-11 px-2 text-base-content/70"
+                      type="submit"
+                    >
+                      Forget
+                      <span class="sr-only">{{ . }}</span>
+                    </button>
+                  </form>
+                  <form action="{{ base }}/discover" method="post">
+                    <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+                    <input type="hidden" name="target" value="{{ . }}" />
+                    <button class="btn btn-sm btn-ghost h-11 px-3 text-info" type="submit">
+                      Scan
+                      <span class="sr-only">{{ . }}</span>
+                    </button>
+                  </form>
+                </li>
+              {{ end }}
+            </ul>
+          </section>
+        {{ end }}
+        {{ if .Networks }}
+          <section aria-labelledby="local-networks-title">
+            <h2 id="local-networks-title" class="text-sm font-medium">Local networks</h2>
+            <ul class="mt-1 grid">
+              {{ range .Networks }}
+                <li class="flex min-w-0 items-center gap-2">
+                  <span class="min-w-0 flex-1 font-mono text-sm wrap-anywhere">{{ .Prefix }}</span>
+                  <form action="{{ base }}/discover" method="post">
+                    <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+                    <input type="hidden" name="target" value="{{ .Prefix }}" />
+                    <button class="btn btn-sm btn-ghost h-11 px-3 text-info" type="submit">
+                      Scan
+                      <span class="sr-only">{{ .Prefix }}</span>
+                    </button>
+                  </form>
+                </li>
+              {{ end }}
+            </ul>
+          </section>
+        {{ end }}
+      </div>
     </details>
   </section>
 {{ end }}
 
 {{ define "discovery" }}
   {{ if .Discovery.Running }}
-    <div class="mt-5 border-t border-base-content/10 pt-4">
-      <div class="flex items-center gap-3 text-sm">
-        <span class="loading loading-spinner loading-xs text-primary" aria-hidden="true"></span>
-        <span>
-          {{ .Discovery.Stage }}{{ if .Discovery.Total }}
-            · {{ .Discovery.Completed }} / {{ .Discovery.Total }} addresses ·
-            {{ .Discovery.Found }}
-            found
-          {{ end }}
-        </span>
+    <div class="mt-3 grid max-w-xl gap-1.5">
+      <div class="flex items-center gap-2 text-sm font-medium">
+        {{ if not .Discovery.Total }}
+          <span
+            class="loading loading-spinner loading-xs shrink-0 text-primary motion-reduce:hidden"
+            aria-hidden="true"
+          ></span>
+        {{ end }}
+        {{ .Discovery.Stage }}
       </div>
       {{ if .Discovery.Total }}
         <progress
-          class="progress progress-primary mt-3"
+          class="progress progress-primary h-1.5 w-full"
           value="{{ .Discovery.Completed }}"
           max="{{ .Discovery.Total }}"
           aria-label="Discovery progress"
         ></progress>
+        <div
+          class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs tabular-nums text-base-content/75"
+        >
+          <span>
+            {{ .Discovery.Completed }} of
+            {{ .Discovery.Total }}
+            {{ if eq .Discovery.Total 1 }}address{{ else }}addresses{{ end }} checked
+          </span>
+          <span>
+            {{ .Discovery.Found }} {{ if eq .Discovery.Found 1 }}device{{ else }}devices{{ end }}
+            found
+          </span>
+        </div>
       {{ end }}
     </div>
   {{ else if .Discovery.Message }}
-    <p class="mt-4 text-sm text-base-content/65">{{ .Discovery.Message }}</p>
+    <p class="mt-3 max-w-xl text-sm leading-relaxed wrap-anywhere text-base-content/75">
+      {{ .Discovery.Message }}
+    </p>
   {{ end }}
 {{ end }}
