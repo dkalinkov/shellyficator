@@ -75,6 +75,7 @@
       </a>
     </th>
     <td class="input-mode">
+      <span class="input-field-label" aria-hidden="true">Mode</span>
       <div class="flex items-center gap-1.5">
         <span
           class="mode-chip badge badge-soft badge-sm
@@ -107,9 +108,11 @@
       class="input-state font-medium tabular-nums {{ toneClass .StateTone }}"
       {{ if .StatusInfo }}data-tooltip="{{ .StatusInfo }}" tabindex="0"{{ end }}
     >
+      <span class="input-field-label" aria-hidden="true">Physical state</span>
       {{ .State }}{{ if .StatusInfo }}<span class="sr-only">· {{ .StatusInfo }}</span>{{ end }}
     </td>
     <td>
+      <span class="input-field-label" aria-hidden="true">Relay</span>
       <div class="input-relay flex items-center gap-2">
         {{ if .RelayKey }}
           <span class="input-relay-id tabular-nums text-base-content/60">{{ .RelayID }}</span>
@@ -126,7 +129,7 @@
         {{ end }}
       </div>
     </td>
-    <td>
+    <td class="input-settings-cell {{ if not .Values }}max-sm:hidden{{ end }}">
       {{ if .Values }}
         <dl
           class="input-settings flex items-center gap-3.5 text-[11px]
@@ -143,7 +146,7 @@
         <span class="text-base-content/60">—</span>
       {{ end }}
     </td>
-    <td>
+    <td class="input-notes-cell {{ if not (or .Note .RelayNote) }}max-sm:hidden{{ end }}">
       <div class="input-notes flex items-center gap-1">
         {{ if .Note }}
           <a

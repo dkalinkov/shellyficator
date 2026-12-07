@@ -18,25 +18,25 @@
       *:inline-flex *:items-center *:gap-1.5 [&_strong]:font-medium [&_strong]:tabular-nums"
       aria-label="Inventory summary"
     >
-      <span>
+      <span class="inventory-count">
         <strong>{{ .Total }}</strong>
         devices
       </span>
-      <span class="summary-online text-success">
+      <span class="inventory-count summary-online text-success">
         <span class="status status-success" aria-hidden="true"></span>
         <strong>{{ .Reachable }}</strong>
         reachable
       </span>
-      <span class="{{ if .Changed }}text-warning{{ end }}">
+      <span class="inventory-count {{ if .Changed }}text-warning{{ end }}">
         <strong>{{ .Changed }}</strong>
         changed
       </span>
-      <span class="{{ if .Unprotected }}text-warning{{ end }}">
+      <span class="inventory-count {{ if .Unprotected }}text-warning{{ end }}">
         <strong>{{ .Unprotected }}</strong>
         unprotected
       </span>
       {{ if .Updates }}
-        <span class="text-warning">
+        <span class="summary-updates text-warning">
           <svg class="icon" aria-hidden="true"><use href="#icon-update"></use></svg>
           <strong>{{ .Updates }}</strong>
           {{ if eq .Updates 1 }}
@@ -46,20 +46,6 @@
           {{ end }}
         </span>
       {{ end }}
-      <a
-        id="firmware-open-all"
-        href="{{ base }}/firmware"
-        hx-get="{{ base }}/firmware"
-        hx-include="#filters"
-        hx-target="#firmware-dialog-content"
-        data-firmware-open
-        aria-haspopup="dialog"
-        aria-controls="firmware-dialog"
-        class="btn btn-xs btn-outline col-span-2 pointer-coarse:min-h-10 sm:ml-auto"
-      >
-        <svg class="icon" aria-hidden="true"><use href="#icon-update"></use></svg>
-        Update devices…
-      </a>
       {{ if or .Query .Room .SelectedTags }}
         <span class="summary-filtered col-span-2 sm:ml-auto">{{ len .Devices }} shown</span>
       {{ end }}

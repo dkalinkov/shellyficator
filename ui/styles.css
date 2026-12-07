@@ -508,3 +508,92 @@
 .detail-read-times dt { font-size: .75rem; color: color-mix(in oklab, var(--color-base-content) 70%, transparent); }
 .detail-read-times dd { margin-top: 2px; font-size: .875rem; font-weight: 500; }
 .detail-read-times [data-date] { font-size: .75rem; font-weight: 400; color: color-mix(in oklab, var(--color-base-content) 75%, transparent); }
+
+@media (width < 40rem) {
+  #inventory-filter-toggle:not([hidden])[aria-expanded="false"] + #inventory-filter-options { display: none; }
+  #filters:has(#room option:checked:not([value=""]), #tag-filter[data-active]) .filter-applied { display: inline; }
+  #filters .select, #filters [data-filter-control] > button { min-height: 44px; }
+  #inventory-filter-options label { font-size: .8125rem; }
+
+  .inventory-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px 4px;
+    padding: 14px 12px;
+  }
+  .inventory-summary .inventory-count {
+    flex-direction: column;
+    align-items: start;
+    gap: 2px;
+    font-size: .75rem;
+  }
+  .inventory-count strong { font-size: 1.125rem; line-height: 1.2; color: var(--color-base-content); }
+  .inventory-count:is(.text-success, .text-warning) strong { color: inherit; }
+  .inventory-count .status { display: none; }
+  .summary-updates, .summary-filtered { grid-column: span 2; align-self: center; }
+
+  .device-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    padding: 8px 12px 4px;
+  }
+  .device-row .device-identity { flex: 0 0 100%; }
+  .device-identity-line { justify-content: space-between; }
+  .device-row .device-name { display: flex; align-items: center; min-height: 44px; font-size: 1.0625rem; }
+  .device-row .input-toggle { min-height: 44px; flex-shrink: 0; }
+  .device-row .device-model, .device-row .device-address { flex: 1 1 calc(50% - 4px); }
+  .device-row .model-chip { min-height: 24px; }
+  .device-row .device-address { text-align: end; }
+  .device-row .device-ip { white-space: normal; overflow-wrap: anywhere; }
+  .device-row .device-room { flex: 1 1 4.5rem; }
+  .device-row .device-config { max-width: 100%; }
+  .device-row :is(.config-value, .room-chip) {
+    height: auto;
+    min-height: 44px;
+    padding-inline: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .device-row .room-chip { justify-content: flex-start; gap: 4px; text-align: start; }
+  .config-value > span { white-space: normal; }
+  .device-row .device-connectivity, .device-row .device-actions { order: 1; max-width: 100%; }
+  .device-row::after {
+    content: "";
+    width: 100%;
+    border-top: 1px solid color-mix(in oklab, var(--color-base-content) 9%, transparent);
+  }
+  .device-actions { margin-inline-start: auto; }
+  .device-status a, .row-actions :is(a, button) { min-width: 44px; min-height: 44px; }
+  .device-status .status-indicator { width: auto; padding-inline: 0 6px; gap: 5px; }
+  .device-row .row-actions { flex-wrap: wrap; }
+}
+
+.input-field-label { display: none; }
+@media (width < 40rem) {
+  .input-panel-body { padding-inline: 12px; }
+  .input-panel-meta .input-scroll-hint { display: none; }
+  .input-panel-meta .input-capture { margin-inline-start: 0; }
+  .input-list { display: block; min-width: 0; }
+  .input-list colgroup { display: none; }
+  .input-list-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .input-list tbody { display: block; }
+  .input-list .input-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px;
+    padding: 6px 12px 12px;
+  }
+  .input-row > :is(th, td) { min-width: 0; height: auto; padding: 0; white-space: normal; overflow-wrap: anywhere; }
+  .input-row th, .input-row .input-settings-cell { grid-column: 1 / -1; }
+  .input-row .input-identity { max-width: 100%; min-height: 44px; flex-wrap: wrap; }
+  .input-row .input-name { white-space: normal; }
+  .input-row .input-field-label { display: block; margin-bottom: 4px; font-size: .75rem; font-weight: 400; color: color-mix(in oklab, var(--color-base-content) 65%, transparent); }
+  .input-row .input-settings { flex-wrap: wrap; gap: 4px 12px; }
+  .input-row .input-notes-cell { grid-column: 1 / -1; }
+}

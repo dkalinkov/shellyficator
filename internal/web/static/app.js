@@ -104,6 +104,14 @@ for (const name of ['htmx:responseError', 'htmx:sendError', 'htmx:timeout']) {
     showToast(message, 'error');
   });
 }
+const inventoryFilterToggle = document.getElementById('inventory-filter-toggle');
+if (inventoryFilterToggle) {
+  inventoryFilterToggle.hidden = false;
+  inventoryFilterToggle.addEventListener('click', () => {
+    const open = inventoryFilterToggle.getAttribute('aria-expanded') === 'true';
+    inventoryFilterToggle.setAttribute('aria-expanded', String(!open));
+  });
+}
 document.addEventListener('change', event => {
   if (event.target.id !== 'auto-refresh') return;
   const table = document.getElementById('inventory');
