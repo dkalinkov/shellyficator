@@ -686,9 +686,19 @@ form:has([name="inherit"][value="true"]:checked) .inherited-rules { display: blo
   }
   html:has(#filter-tag-suggestions:modal) { overflow: hidden; }
   #inventory-filter-toggle:not([hidden])[aria-expanded="false"] + #inventory-filter-options { display: none; }
-  #filters:has(#room option:checked:not([value=""]), #tag-filter[data-active]) .filter-applied { display: inline; }
+  #filters:has(#room option:checked:not([value=""]), #tag-filter[data-active]) #inventory-filter-toggle[aria-expanded="false"] .filter-applied { display: inline; }
+  #inventory-filter-options > div {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    column-gap: inherit;
+  }
+  #filter-tag-suggestions label { font-size: .8125rem; }
+  #inventory-filter-options > div > label { font-size: .875rem; font-weight: 500; }
+  #inventory-filter-options .select { min-width: 0; background-color: var(--color-base-100); }
+  #inventory-filter-options [data-filter-clear] { width: 44px; }
   #filters .select, #filters [data-filter-control] > button { min-height: 44px; }
-  #inventory-filter-options label { font-size: .8125rem; }
 
   .inventory-summary {
     grid-template-columns: repeat(4, minmax(0, 1fr));
