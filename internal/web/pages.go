@@ -60,7 +60,7 @@ type DeviceView struct {
 	Tags                                       []string
 	Generation                                 int
 	AuthEnabled                                bool
-	LastChecked, LastCaptured                  time.Time
+	LastSeen, LastChecked, LastCaptured        time.Time
 	HasCapture                                 bool
 }
 

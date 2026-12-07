@@ -79,44 +79,93 @@
         {{ end }}
       </div>
     </div>
-    <div class="grid w-full grid-cols-2 items-start gap-2 sm:max-w-80">
-      <form
-        class="min-w-0"
-        action="{{ base }}/devices/{{ .Device.ID }}/refresh"
-        method="post"
-        hx-post="{{ base }}/devices/{{ .Device.ID }}/refresh"
-        {{ template "detail-action-attributes" }}
-      >
-        {{ template "detail-action-csrf" .CSRF }}
-        <button
-          type="submit"
-          class="btn btn-sm btn-outline w-full max-sm:min-h-11 sm:pointer-coarse:min-h-10"
-        >
-          <svg class="icon" aria-hidden="true">
-            <use href="#icon-refresh"></use>
-          </svg>
-          Refresh status
-        </button>
-      </form>
-      <a
-        class="btn btn-sm btn-info btn-soft w-full max-sm:min-h-11 sm:pointer-coarse:min-h-10"
-        href="{{ .Device.Address }}"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Open device UI
-        <svg class="icon" aria-hidden="true">
-          <use href="#icon-external"></use>
-        </svg>
-      </a>
+    <div class="w-full sm:max-w-80 {{ if .Detail.Table.Offline }}max-sm:hidden{{ end }}">
+      {{ template "detail-status-actions" . }}
     </div>
   </header>
 {{ end }}
 
+{{ define "detail-status-actions" }}
+  <div class="grid w-full grid-cols-2 items-start gap-2">
+    <form
+      class="min-w-0"
+      action="{{ base }}/devices/{{ .Device.ID }}/refresh"
+      method="post"
+      hx-post="{{ base }}/devices/{{ .Device.ID }}/refresh"
+      {{ template "detail-action-attributes" }}
+    >
+      {{ template "detail-action-csrf" .CSRF }}
+      <button
+        type="submit"
+        class="btn btn-sm w-full max-sm:min-h-11 sm:pointer-coarse:min-h-10 {{ if .Detail.Table.Offline }}
+          max-sm:btn-primary sm:btn-outline
+        {{ else }}
+          btn-outline
+        {{ end }}"
+      >
+        <svg class="icon" aria-hidden="true">
+          <use href="#icon-refresh"></use>
+        </svg>
+        {{ if .Detail.Table.Offline }}
+          <span class="sm:hidden">Retry connection</span>
+          <span class="max-sm:hidden">Refresh status</span>
+        {{ else }}
+          Refresh status
+        {{ end }}
+      </button>
+    </form>
+    <a
+      class="btn btn-sm btn-info btn-soft w-full max-sm:min-h-11 sm:pointer-coarse:min-h-10"
+      href="{{ .Device.Address }}"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Open device UI
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-external"></use>
+      </svg>
+    </a>
+  </div>
+{{ end }}
+
 {{ define "detail-overview" }}
   <section id="overview" class="scroll-mt-18" aria-label="Device overview">
+    {{ if .Detail.Table.Offline }}
+      <div
+        class="offline-overview my-4 grid gap-3 rounded-box border border-base-content/10 bg-base-200/50 p-4 sm:hidden"
+      >
+        <dl class="detail-read-times grid grid-cols-2 gap-3">
+          <div>
+            <dt>Last seen</dt>
+            <dd>{{ template "detail-time" .Device.LastSeen }}</dd>
+          </div>
+          <div>
+            <dt>Last checked</dt>
+            <dd>{{ template "detail-time" .Device.LastChecked }}</dd>
+          </div>
+        </dl>
+        {{ with .Device.Problem }}
+          <p class="text-sm leading-relaxed wrap-anywhere text-base-content/80">{{ . }}</p>
+        {{ end }}
+        {{ template "detail-status-actions" . }}
+        <p class="flex flex-wrap items-baseline gap-x-2 text-xs text-base-content/70">
+          Device password
+          <span class="font-medium text-base-content">
+            {{ if .Device.LastSeen.IsZero }}
+              Not reported
+            {{ else if .Device.AuthEnabled }}
+              Enabled at last contact
+            {{ else }}
+              Not enabled at last contact
+            {{ end }}
+          </span>
+        </p>
+      </div>
+    {{ end }}
     <dl
-      class="detail-readings my-6 grid grid-cols-2 gap-2 min-[481px]:grid-cols-3 min-[481px]:gap-3"
+      class="detail-readings {{ if .Detail.Table.Offline }}
+        max-sm:hidden
+      {{ end }} my-6 grid grid-cols-2 gap-2 min-[481px]:grid-cols-3 min-[481px]:gap-3"
     >
       {{ range .Detail.Summary }}
         <div
@@ -140,7 +189,11 @@
       {{ end }}
     </dl>
     {{ if .Device.Problem }}
-      <p class="alert alert-warning alert-soft mb-4 text-xs wrap-anywhere">
+      <p
+        class="alert alert-warning alert-soft mb-4 text-xs wrap-anywhere {{ if .Detail.Table.Offline }}
+          max-sm:hidden
+        {{ end }}"
+      >
         {{ .Device.Problem }}
       </p>
     {{ end }}
