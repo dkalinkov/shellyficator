@@ -8,9 +8,11 @@
         <span class="input-settings-warning text-warning">{{ .Table.SettingsWarning }}</span>
       {{ end }}
       {{ if .Info.HasCapture }}
-        <span class="input-capture ml-auto text-base-content/60">
+        <span
+          class="input-capture ml-auto flex flex-wrap items-baseline gap-x-2 text-base-content/70"
+        >
           Settings last read
-          {{ formatTime .Info.LastCaptured }}
+          {{ template "detail-time" .Info.LastCaptured }}
         </span>
       {{ end }}
     </div>
@@ -62,7 +64,7 @@
         class="input-identity group/input flex min-h-7 max-w-60 items-center gap-2
           pointer-coarse:min-h-10"
         href="{{ base }}/devices/{{ .DeviceID }}#note-{{ .Key }}"
-        data-tooltip="Input {{ .ID }} · {{ .Type }}{{ if .Name }}&#10;{{ .Name }}{{ end }}"
+        data-tooltip="Input {{ .ID }} ({{ .Type }}){{ if .Name }}&#10;{{ .Name }}{{ end }}"
       >
         <span class="input-title shrink-0 font-medium text-info group-hover/input:underline">
           Input
@@ -70,13 +72,13 @@
         </span>
         <span class="input-type shrink-0 text-base-content/60">{{ .Type }}</span>
         {{ if .Name }}
-          <span class="input-name truncate text-base-content/65">· {{ .Name }}</span>
+          <span class="input-name truncate text-base-content/65">{{ .Name }}</span>
         {{ end }}
       </a>
     </th>
     <td class="input-mode">
       <span class="input-field-label" aria-hidden="true">Mode</span>
-      <div class="flex items-center gap-1.5">
+      <div class="flex min-w-0 items-center gap-1.5">
         <span
           class="mode-chip badge badge-soft badge-sm
           {{ if .Changed }}
@@ -112,7 +114,14 @@
       {{ .State }}{{ if .StatusInfo }}<span class="sr-only">· {{ .StatusInfo }}</span>{{ end }}
     </td>
     <td>
-      <span class="input-field-label" aria-hidden="true">Relay</span>
+      <span class="input-field-label" aria-hidden="true">
+        {{ if .RelayKey }}
+          Relay
+          {{ .RelayID }}
+        {{ else }}
+          Relay
+        {{ end }}
+      </span>
       <div class="input-relay flex items-center gap-2">
         {{ if .RelayKey }}
           <span class="input-relay-id tabular-nums text-base-content/60">{{ .RelayID }}</span>
@@ -125,18 +134,21 @@
             {{ end }}
           </span>
         {{ else }}
-          <span class="text-base-content/60">—</span>
+          <span class="text-base-content/60">
+            <span class="input-unmapped">Unmapped</span>
+            <span class="input-relay-dash">—</span>
+          </span>
         {{ end }}
       </div>
     </td>
-    <td class="input-settings-cell {{ if not .Values }}max-sm:hidden{{ end }}">
+    <td class="input-settings-cell {{ if not .Values }}max-[56rem]:hidden{{ end }}">
       {{ if .Values }}
         <dl
           class="input-settings flex items-center gap-3.5 text-[11px]
           *:flex *:items-baseline *:gap-1 [&_dt]:text-base-content/60 [&_dd]:font-medium"
         >
           {{ range .Values }}
-            <div>
+            <div {{ if eq .Label "After power loss" }}class="input-power-setting"{{ end }}>
               <dt>{{ .Label }}</dt>
               <dd class="{{ if .Warning }}text-warning{{ end }}">{{ .Value }}</dd>
             </div>
@@ -146,7 +158,7 @@
         <span class="text-base-content/60">—</span>
       {{ end }}
     </td>
-    <td class="input-notes-cell {{ if not (or .Note .RelayNote) }}max-sm:hidden{{ end }}">
+    <td class="input-notes-cell {{ if not (or .Note .RelayNote) }}max-[56rem]:hidden{{ end }}">
       <div class="input-notes flex items-center gap-1">
         {{ if .Note }}
           <a
@@ -165,6 +177,7 @@
             >
               I
             </span>
+            <span class="input-note-text" aria-hidden="true">Input note</span>
           </a>
         {{ end }}
         {{ if .RelayNote }}
@@ -184,6 +197,7 @@
             >
               R
             </span>
+            <span class="input-note-text" aria-hidden="true">Relay note</span>
           </a>
         {{ end }}
         {{ if not (or .Note .RelayNote) }}<span class="text-base-content/60">—</span>{{ end }}

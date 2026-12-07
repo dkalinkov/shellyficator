@@ -1,3 +1,20 @@
+const clockFormat = new Intl.DateTimeFormat(undefined, {timeStyle: 'short'});
+const dateFormat = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium'});
+const preciseFormat = new Intl.DateTimeFormat(undefined, {dateStyle: 'full', timeStyle: 'long'});
+
+function formatReadingTimes() {
+  for (const element of document.querySelectorAll('time.detail-time')) {
+    const instant = new Date(element.dateTime);
+    if (Number.isNaN(instant.getTime())) continue;
+    element.querySelector('[data-clock]').textContent = clockFormat.format(instant);
+    element.querySelector('[data-date]').textContent = dateFormat.format(instant);
+    element.title = preciseFormat.format(instant);
+  }
+}
+formatReadingTimes();
+
+document.addEventListener('htmx:afterSettle', formatReadingTimes);
+
 const basePath = document.querySelector('meta[name="base-path"]').content;
 const toastStack = document.getElementById('toast-stack');
 const toastTemplate = document.getElementById('toast-template');
