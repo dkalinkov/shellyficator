@@ -49,14 +49,20 @@
             {{ template "detail-firmware" . }}
             {{ template "detail-configuration" . }}
             {{ template "detail-history" . }}
-            {{ template "detail-channel-notes" . }}
+            <section
+              id="notes"
+              aria-label="Device and channel notes"
+              class="grid min-w-0 scroll-mt-18 gap-4"
+            >
+              {{ template "detail-metadata" . }}
+              {{ template "detail-channel-notes" . }}
+            </section>
           </div>
           <aside
             class="grid min-w-0 items-start gap-6 min-[481px]:grid-cols-2 min-[801px]:grid-cols-1"
           >
             {{ template "detail-connection" . }}
             {{ template "detail-identity" . }}
-            {{ template "detail-metadata" . }}
           </aside>
         </div>
       </main>

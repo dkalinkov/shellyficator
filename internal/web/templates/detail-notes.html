@@ -5,7 +5,7 @@
       class="card card-sm card-border scroll-mt-18 bg-base-200/50"
       aria-labelledby="channel-notes-title"
     >
-      <div class="border-b border-base-content/10 p-4">
+      <div class="px-4 pt-3 pb-1">
         <h2 id="channel-notes-title" class="card-title">
           <svg class="icon text-secondary" aria-hidden="true">
             <use href="#icon-note"></use>
@@ -20,39 +20,39 @@
 
 {{ define "detail-metadata" }}
   <section
-    id="notes"
-    class="card card-sm card-border min-w-0 scroll-mt-18 bg-base-200/50 min-[481px]:col-span-2
-      min-[801px]:col-span-1"
-    aria-labelledby="notes-title"
+    class="card card-sm card-border min-w-0 bg-base-200/50"
+    aria-labelledby="device-note-title"
   >
-    <div class="border-b border-base-content/10 p-4">
-      <h2 id="notes-title" class="card-title">
-        <svg class="icon text-secondary" aria-hidden="true">
-          <use href="#icon-note"></use>
-        </svg>
-        Organization & notes
-      </h2>
-    </div>
+    <h2 id="device-note-title" class="card-title px-4 pt-3">
+      <svg class="icon text-secondary" aria-hidden="true"><use href="#icon-note"></use></svg>
+      Device note
+    </h2>
     <form
-      class="grid gap-4 p-4"
+      class="grid gap-2 px-4 pt-2 pb-4"
       action="{{ base }}/devices/{{ .Device.ID }}/metadata"
       method="post"
       data-metadata-form
     >
       <input type="hidden" name="csrf" value="{{ .CSRF }}" />
-      {{ template "organization-fields" . }}
-      <div class="flex flex-col gap-2">
-        <label class="text-xs" for="device-notes">Note</label>
-        <textarea
-          id="device-notes"
-          class="textarea w-full scroll-mt-18 pointer-coarse:text-base"
-          name="notes"
-          rows="5"
-          maxlength="8000"
-        >
+      <textarea
+        id="device-notes"
+        aria-labelledby="device-note-title"
+        class="textarea w-full scroll-mt-18 text-sm leading-relaxed pointer-coarse:text-base"
+        name="notes"
+        placeholder="Add a note about this device…"
+        rows="3"
+        maxlength="8000"
+      >
 {{ .Device.Notes }}</textarea>
-      </div>
-      <button class="btn btn-sm btn-primary w-full pointer-coarse:min-h-10" type="submit">
+      <details class="text-sm">
+        <summary class="w-fit cursor-pointer content-center min-h-11 font-medium text-info">
+          Room &amp; tags
+        </summary>
+        <div class="grid gap-3 pb-2 sm:grid-cols-2 [&_input]:scroll-mt-18">
+          {{ template "organization-fields" . }}
+        </div>
+      </details>
+      <button class="btn btn-primary h-11 max-sm:w-full sm:justify-self-start" type="submit">
         Save changes
       </button>
     </form>
@@ -72,36 +72,41 @@
     {{ else }}
       Add note
     {{ end }}
-
   </a>
 {{ end }}
 
 {{ define "detail-note" }}
-  <details
-    class="detail-note-editor collapse collapse-plus rounded-none border-b border-base-content/10
-      last:border-b-0 has-[:target]:border-l-2 has-[:target]:border-l-secondary"
-    id="editor-{{ .Channel.Key }}"
-  >
-    <summary class="collapse-title flex min-h-11 items-center gap-2 py-3 text-xs">
-      <svg class="icon text-secondary" aria-hidden="true">
-        <use href="#icon-note"></use>
-      </svg>
-      <span class="wrap-anywhere">{{ .Channel.Name }}</span>
-      <span class="detail-component font-mono text-[10px] text-base-content/55 wrap-anywhere">
-        {{ .Channel.Key }}
+  <details class="detail-note-editor group/note min-w-0 px-4" id="editor-{{ .Channel.Key }}">
+    <summary
+      class="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2.5 [&::-webkit-details-marker]:hidden"
+    >
+      <span class="grid min-w-0 flex-1 gap-1">
+        <span class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span class="font-medium wrap-anywhere">{{ .Channel.Name }}</span>
+          <span class="detail-component font-mono text-xs text-base-content/60 wrap-anywhere">
+            {{ .Channel.Key }}
+          </span>
+        </span>
+        <span
+          class="line-clamp-2 text-sm leading-snug text-base-content/75 wrap-anywhere group-open/note:hidden"
+        >
+          {{ if .Channel.Notes }}
+            {{ .Channel.Notes }}
+          {{ else }}
+            Add note
+          {{ end }}
+        </span>
       </span>
-      <span
-        class="ml-auto max-w-[40%] truncate text-[11px] text-base-content/55 max-[480px]:hidden"
+      <svg
+        class="icon size-4 shrink-0 text-base-content/65 group-open/note:rotate-180"
+        aria-hidden="true"
+        viewBox="0 0 24 24"
       >
-        {{ if .Channel.Notes }}
-          {{ .Channel.Notes }}
-        {{ else }}
-          Add note
-        {{ end }}
-      </span>
+        <path d="m6 9 6 6 6-6" />
+      </svg>
     </summary>
     <form
-      class="collapse-content grid gap-2.5"
+      class="grid gap-2 pb-3"
       method="post"
       action="{{ base }}/devices/{{ .DeviceID }}/channel-notes"
     >
@@ -119,10 +124,7 @@
         maxlength="8000"
       >
 {{ .Channel.Notes }}</textarea>
-      <button
-        class="btn btn-sm btn-outline justify-self-start pointer-coarse:min-h-10"
-        type="submit"
-      >
+      <button class="btn btn-sm btn-outline min-h-11 justify-self-end" type="submit">
         Save note
       </button>
     </form>
