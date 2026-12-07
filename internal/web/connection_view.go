@@ -1,5 +1,7 @@
 package web
 
+import "time"
+
 type ConnectionState struct {
 	Value, Tone, Info string
 }
@@ -7,6 +9,7 @@ type ConnectionState struct {
 type ConnectionField struct {
 	Label, Value, Tone, Icon, Info string
 	State                          bool
+	Time                           time.Time
 }
 
 // A reported connection takes precedence over saved configuration. Unavailable

@@ -1,17 +1,23 @@
 {{ define "detail-channels" }}
   <section id="channels" class="min-w-0 scroll-mt-18" aria-labelledby="channels-title">
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h2 id="channels-title" class="text-xl font-semibold tracking-tight">Channels & inputs</h2>
-      <div
-        class="grid min-w-0 gap-1 text-right text-[11px] text-base-content/60 max-[480px]:text-left"
-      >
-        <p class="wrap-anywhere">Status checked · {{ .Device.LastChecked }}</p>
-        <p class="wrap-anywhere">Settings read · {{ .Device.LastCaptured }}</p>
-        {{ if .Detail.Table.SettingsWarning }}
-          <p class="wrap-anywhere text-warning">{{ .Detail.Table.SettingsWarning }}</p>
-        {{ end }}
-      </div>
-    </div>
+    <header class="mb-4">
+      <h2 id="channels-title" class="text-xl font-semibold tracking-tight">
+        Channels &amp; inputs
+      </h2>
+      <dl class="detail-read-times mt-3 grid max-w-sm grid-cols-2 gap-3">
+        <div>
+          <dt>Status checked</dt>
+          <dd>{{ template "detail-time" .Device.LastChecked }}</dd>
+        </div>
+        <div>
+          <dt>Settings read</dt>
+          <dd>{{ template "detail-time" .Device.LastCaptured }}</dd>
+        </div>
+      </dl>
+      {{ if .Detail.Table.SettingsWarning }}
+        <p class="mt-2 text-xs wrap-anywhere text-warning">{{ .Detail.Table.SettingsWarning }}</p>
+      {{ end }}
+    </header>
     {{ if .Detail.Outputs }}
       <div
         class="grid grid-cols-1 gap-3 min-[481px]:grid-cols-2 min-[801px]:grid-cols-1

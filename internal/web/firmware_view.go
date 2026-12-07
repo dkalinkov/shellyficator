@@ -3,13 +3,15 @@ package web
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"shellyficator/internal/domain"
 )
 
 type FirmwareView struct {
 	Installed, Stable, Beta, Label, Tone, Info string
-	Checked, Problem                           string
+	Checked                                    time.Time
+	Problem                                    string
 	Known, Current, Available, Staged          bool
 	ClockWarning                               bool
 	Icon, Phase, Message                       string
@@ -23,7 +25,7 @@ func firmwareView(device domain.Device) FirmwareView {
 	readAt := device.LastStatusRead
 	view.Current = device.StatusCurrent()
 	if check := device.FirmwareCheck; check != nil && check.Firmware == device.Firmware {
-		view.Checked, view.Problem = formatTime(check.CheckedAt), check.Problem
+		view.Checked, view.Problem = check.CheckedAt, check.Problem
 		if check.Problem == "" && (!known || !check.CheckedAt.Before(readAt)) {
 			available, known, readAt = check.Available, check.Available != nil, check.CheckedAt
 		}
@@ -82,7 +84,7 @@ func firmwareView(device domain.Device) FirmwareView {
 		if !readAt.IsZero() {
 			stamp = formatTime(readAt)
 		}
-		view.Info += "\nAvailability read · " + stamp
+		view.Info += "\nAvailability read " + stamp
 	}
 	if view.Problem != "" {
 		view.Label, view.Tone = "Check failed", "error"
@@ -120,7 +122,7 @@ func firmwareView(device domain.Device) FirmwareView {
 		case "warning":
 			view.Label, view.Tone, view.Icon = "Updated · capture unavailable", "warning", "warning"
 		}
-		view.Info = view.Label + "\n" + update.Message + "\n" + update.FromVersion + " → " + update.TargetVersion + " (" + update.Stage + ")\nLast progress · " + formatTime(update.UpdatedAt) + "\nInstalled firmware " + view.Installed
+		view.Info = view.Label + "\n" + update.Message + "\n" + update.FromVersion + " → " + update.TargetVersion + " (" + update.Stage + ")\nLast progress " + formatTime(update.UpdatedAt) + "\nInstalled firmware " + view.Installed
 	}
 	view.Visible = view.Available || view.Problem != "" || view.HasResult
 	return view

@@ -109,8 +109,11 @@
         {{ if .Problem }}
           <p role="status" class="text-warning wrap-anywhere">{{ .Problem }}</p>
         {{ end }}
-        {{ if .Checked }}
-          <p class="text-base-content/65">Last firmware check · {{ .Checked }}</p>
+        {{ if not .Checked.IsZero }}
+          <p class="flex flex-wrap gap-x-2 gap-y-1">
+            <span class="text-base-content/65">Last firmware check</span>
+            {{ template "detail-time" .Checked }}
+          </p>
         {{ else }}
           <p class="text-base-content/65">
             Availability comes from the device's cached check. Check now for a fresh result.

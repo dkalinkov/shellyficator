@@ -2,7 +2,6 @@ package web
 
 import (
 	"encoding/json"
-	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"shellyficator/internal/devices"
@@ -36,11 +35,6 @@ func objectField(record *core.Record, name string) map[string]any {
 	var result map[string]any
 	_ = json.Unmarshal([]byte(record.GetString(name)), &result)
 	return result
-}
-
-func formatStoredTime(value string) string {
-	parsed, _ := time.Parse("2006-01-02 15:04:05.000Z", value)
-	return formatTime(parsed)
 }
 
 // Unsaved record changes model regression fixtures independently of persistence.

@@ -1,6 +1,10 @@
 {{ define "detail-channel-notes" }}
   {{ if .Detail.Notes }}
-    <section class="card card-sm card-border bg-base-200/50" aria-labelledby="channel-notes-title">
+    <section
+      id="channel-notes"
+      class="card card-sm card-border scroll-mt-18 bg-base-200/50"
+      aria-labelledby="channel-notes-title"
+    >
       <div class="border-b border-base-content/10 p-4">
         <h2 id="channel-notes-title" class="card-title">
           <svg class="icon text-secondary" aria-hidden="true">

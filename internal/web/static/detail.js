@@ -36,7 +36,23 @@ if ('IntersectionObserver' in window) {
   document.addEventListener('htmx:afterSettle', observeSections);
 }
 
+const clockFormat = new Intl.DateTimeFormat(undefined, {timeStyle: 'short'});
+const dateFormat = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium'});
+const preciseFormat = new Intl.DateTimeFormat(undefined, {dateStyle: 'full', timeStyle: 'long'});
+
+function formatDetailTimes() {
+  for (const element of document.querySelectorAll('time.detail-time')) {
+    const instant = new Date(element.dateTime);
+    if (Number.isNaN(instant.getTime())) continue;
+    element.querySelector('[data-clock]').textContent = clockFormat.format(instant);
+    element.querySelector('[data-date]').textContent = dateFormat.format(instant);
+    element.title = preciseFormat.format(instant);
+  }
+}
+formatDetailTimes();
+
 document.addEventListener('htmx:afterSettle', () => {
+  formatDetailTimes();
   const heading = document.getElementById('device-heading');
   if (heading) initializeLabelColors(heading);
 });

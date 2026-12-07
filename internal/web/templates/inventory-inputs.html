@@ -9,8 +9,8 @@
       {{ end }}
       {{ if .Info.HasCapture }}
         <span class="input-capture ml-auto text-base-content/60">
-          Settings last read ·
-          {{ .Info.LastCaptured }}
+          Settings last read
+          {{ formatTime .Info.LastCaptured }}
         </span>
       {{ end }}
     </div>

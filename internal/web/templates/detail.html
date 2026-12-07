@@ -5,10 +5,13 @@
     <body class="min-h-screen bg-base-100 font-sans text-base-content">
       {{ template "page-tools" . }}
       {{ template "header" . }}
-      <main id="main" class="mx-auto max-w-[1440px] px-5 py-7 text-sm lg:px-10">
+      <main
+        id="main"
+        class="mx-auto max-w-[1440px] px-4 pt-2 pb-7 text-sm sm:px-5 sm:pt-7 lg:px-10"
+      >
         <a
           href="{{ base }}/"
-          class="btn btn-sm btn-ghost -ml-3 text-base-content/65 pointer-coarse:min-h-10"
+          class="btn btn-sm btn-ghost -ml-3 text-base-content/65 max-sm:min-h-11 sm:pointer-coarse:min-h-10"
         >
           <svg class="icon" aria-hidden="true">
             <use href="#icon-arrow-left"></use>
@@ -18,20 +21,22 @@
         {{ template "detail-heading" . }}
         <nav
           class="detail-nav tabs tabs-border sticky top-0 z-15 flex-nowrap overflow-x-auto
-            bg-base-100"
+            bg-base-100 max-sm:justify-between max-sm:[&_.tab]:min-h-11 max-sm:[&_.tab]:min-w-11 max-sm:[&_.tab]:px-1"
           aria-label="Device sections"
         >
-          <a
-            href="#overview"
-            class="tab tab-active shrink-0 text-xs max-[480px]:px-2"
-            aria-current="location"
-          >
+          <a href="#overview" class="tab tab-active shrink-0 text-xs" aria-current="location">
             Overview
           </a>
-          <a href="#channels" class="tab shrink-0 text-xs max-[480px]:px-2">Channels & inputs</a>
-          <a href="#firmware" class="tab shrink-0 text-xs max-[480px]:px-2">Firmware</a>
-          <a href="#configuration" class="tab shrink-0 text-xs max-[480px]:px-2">Configuration</a>
-          <a href="#notes" class="tab shrink-0 text-xs max-[480px]:px-2">Notes</a>
+          <a href="#channels" class="tab shrink-0 text-xs">
+            Channels
+            <span class="max-sm:sr-only">&amp; inputs</span>
+          </a>
+          <a href="#firmware" class="tab shrink-0 text-xs">Firmware</a>
+          <a href="#configuration" class="tab shrink-0 text-xs" aria-label="Configuration">
+            <span class="min-[380px]:hidden">Config</span>
+            <span class="max-[380px]:hidden">Configuration</span>
+          </a>
+          <a href="#notes" class="tab shrink-0 text-xs">Notes</a>
         </nav>
         {{ template "detail-overview" . }}
         <div
