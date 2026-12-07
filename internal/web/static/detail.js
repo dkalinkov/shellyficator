@@ -66,7 +66,7 @@ document.addEventListener('submit', event => {
   button.setAttribute('aria-busy', 'true');
 });
 window.addEventListener('pageshow', () => {
-  for (const button of document.querySelectorAll('[data-device-action] button')) {
+  for (const button of document.querySelectorAll('[data-device-action] button[aria-busy="true"]')) {
     button.disabled = false;
     button.removeAttribute('aria-busy');
   }
