@@ -587,6 +587,14 @@
   }
 }
 
+.capture-event:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: .25rem;
+  inset-block: 1.5rem -1rem;
+  border-inline-start: 1px solid color-mix(in oklab, var(--color-base-content) 25%, transparent);
+}
+
 .detail-time { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 .45em; font-variant-numeric: tabular-nums; }
 .detail-time > span { white-space: nowrap; }
 .detail-read-times dt { font-size: .75rem; color: color-mix(in oklab, var(--color-base-content) 70%, transparent); }

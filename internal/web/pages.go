@@ -65,6 +65,7 @@ type DeviceView struct {
 }
 
 type SnapshotView struct {
+	IsBaseline           bool
 	ID, Reason, Firmware string
 	Captured             time.Time
 }
