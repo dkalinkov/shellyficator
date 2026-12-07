@@ -68,7 +68,8 @@ func devicePage(meta PageMeta, details domain.DeviceDetails, policy domain.Watch
 	for _, snapshot := range details.Snapshots {
 		page.Snapshots = append(page.Snapshots, SnapshotView{
 			ID: snapshot.ID, Reason: snapshot.Reason, Firmware: snapshot.Firmware,
-			Captured: snapshot.Captured,
+			IsBaseline: snapshot.ID != "" && snapshot.ID == device.BaselineID,
+			Captured:   snapshot.Captured,
 		})
 	}
 	page.Detail = detailDevice(device, details.Baseline, comparison, details.ChannelNotes)
