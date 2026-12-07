@@ -601,6 +601,12 @@
 .detail-read-times dd { margin-top: 2px; font-size: .875rem; font-weight: 500; }
 .detail-read-times [data-date] { font-size: .75rem; font-weight: 400; color: color-mix(in oklab, var(--color-base-content) 75%, transparent); }
 
+/* Use the polled inventory state to reveal discovery or inventory controls. */
+[data-first-discovery] { display: none; }
+#main:has([data-inventory-empty]):not(:has([data-discovery-running])) [data-first-discovery] { display: flex; }
+#main:has([data-inventory-empty]) .discovery-actions,
+#main:has([data-inventory-empty]:not([data-filtered])) #filters { display: none; }
+
 @media (width < 40rem) {
   #filter-tag-suggestions:modal {
     left: 50%;

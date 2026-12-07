@@ -1,6 +1,8 @@
 {{ define "inventory" }}
   <div
     hidden
+    {{ if not .Total }}data-inventory-empty{{ end }}
+    {{ if or .Query .Room .SelectedTags }}data-filtered{{ end }}
     data-firmware-watch
     hx-get="{{ base }}/inventory"
     hx-trigger="firmware-progress from:body{{ if .FirmwareRunning }}
@@ -11,61 +13,85 @@
     hx-swap="innerHTML"
     hx-sync="#inventory:drop"
   ></div>
-  <div class="inventory-panel card card-border overflow-hidden bg-base-200/50">
-    <section
-      class="inventory-summary grid grid-cols-2 gap-x-6 gap-y-2 border-b border-base-content/10
+  {{ if .Total }}
+    <div class="inventory-panel card card-border overflow-hidden bg-base-200/50">
+      <section
+        class="inventory-summary {{ if not .Devices }}
+          max-sm:sr-only
+        {{ end }} grid grid-cols-2 gap-x-6 gap-y-2 border-b border-base-content/10
       px-4 py-3 text-xs text-base-content/60 sm:flex sm:flex-wrap sm:items-center
       *:inline-flex *:items-center *:gap-1.5 [&_strong]:font-medium [&_strong]:tabular-nums"
-      aria-label="Inventory summary"
-    >
-      <span class="inventory-count">
-        <strong>{{ .Total }}</strong>
-        devices
-      </span>
-      <span class="inventory-count summary-online text-success">
-        <span class="status status-success" aria-hidden="true"></span>
-        <strong>{{ .Reachable }}</strong>
-        reachable
-      </span>
-      <span class="inventory-count {{ if .Changed }}text-warning{{ end }}">
-        <strong>{{ .Changed }}</strong>
-        changed
-      </span>
-      <span class="inventory-count {{ if .Unprotected }}text-warning{{ end }}">
-        <strong>{{ .Unprotected }}</strong>
-        unprotected
-      </span>
-      {{ if .Updates }}
-        <span class="summary-updates text-warning">
-          <svg class="icon" aria-hidden="true"><use href="#icon-update"></use></svg>
-          <strong>{{ .Updates }}</strong>
-          {{ if eq .Updates 1 }}
-            update available
-          {{ else }}
-            updates available
-          {{ end }}
+        aria-label="Inventory summary"
+      >
+        <span class="inventory-count">
+          <strong>{{ .Total }}</strong>
+          devices
         </span>
-      {{ end }}
-      {{ if or .Query .Room .SelectedTags }}
-        <span class="summary-filtered col-span-2 sm:ml-auto">{{ len .Devices }} shown</span>
-      {{ end }}
-    </section>
-    {{ if .Devices }}
-      {{ if .RoomGroups }}
-        {{ range .RoomGroups }}{{ template "inventory-room" . }}{{ end }}
-      {{ else }}
-        {{ template "inventory-table" .Devices }}
-      {{ end }}
-    {{ else }}
-      <p class="px-6 py-10 text-center text-sm text-base-content/55">
-        {{ if .Total }}
-          No matching devices.
-        {{ else }}
-          No devices.
+        <span class="inventory-count summary-online text-success">
+          <span class="status status-success" aria-hidden="true"></span>
+          <strong>{{ .Reachable }}</strong>
+          reachable
+        </span>
+        <span class="inventory-count {{ if .Changed }}text-warning{{ end }}">
+          <strong>{{ .Changed }}</strong>
+          changed
+        </span>
+        <span class="inventory-count {{ if .Unprotected }}text-warning{{ end }}">
+          <strong>{{ .Unprotected }}</strong>
+          unprotected
+        </span>
+        {{ if .Updates }}
+          <span class="summary-updates text-warning">
+            <svg class="icon" aria-hidden="true"><use href="#icon-update"></use></svg>
+            <strong>{{ .Updates }}</strong>
+            {{ if eq .Updates 1 }}
+              update available
+            {{ else }}
+              updates available
+            {{ end }}
+          </span>
         {{ end }}
-      </p>
-    {{ end }}
-  </div>
+        {{ if or .Query .Room .SelectedTags }}
+          <span class="summary-filtered col-span-2 sm:ml-auto">{{ len .Devices }} shown</span>
+        {{ end }}
+      </section>
+      {{ if .Devices }}
+        {{ if .RoomGroups }}
+          {{ range .RoomGroups }}{{ template "inventory-room" . }}{{ end }}
+        {{ else }}
+          {{ template "inventory-table" .Devices }}
+        {{ end }}
+      {{ else }}
+        <section
+          class="grid justify-items-start gap-3 p-4 sm:p-5"
+          aria-labelledby="no-matches-title"
+        >
+          <div>
+            <h2 id="no-matches-title" class="text-lg font-semibold">No matching devices.</h2>
+            <p class="mt-1 text-sm text-base-content/75">
+              {{ if and .Query (or .Room .SelectedTags) }}
+                Try another search or remove a filter.
+              {{ else if .Query }}
+                Try another device name, IP address, or room.
+              {{ else }}
+                Try another room or tag.
+              {{ end }}
+            </p>
+          </div>
+          <a
+            href="{{ base }}/{{ if .GroupBy }}?group=room{{ end }}"
+            class="btn btn-outline min-h-11 w-full sm:w-fit"
+          >
+            {{ if eq .Total 1 }}
+              Show 1 device
+            {{ else }}
+              Show all {{ .Total }} devices
+            {{ end }}
+          </a>
+        </section>
+      {{ end }}
+    </div>
+  {{ end }}
 {{ end }}
 
 {{ define "inventory-room" }}

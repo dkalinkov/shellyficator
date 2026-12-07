@@ -4,7 +4,7 @@
       <h1 id="devices-title" class="text-[1.75rem] font-semibold tracking-tight sm:text-2xl">
         Devices
       </h1>
-      <div class="ml-auto flex flex-wrap items-center justify-end gap-1">
+      <div class="discovery-actions ml-auto flex flex-wrap items-center justify-end gap-1">
         <a
           id="firmware-open-all"
           href="{{ base }}/firmware"
@@ -22,7 +22,7 @@
           <span class="max-[380px]:hidden">Update devices</span>
           <span class="min-[380px]:hidden">Updates</span>
         </a>
-        <form action="{{ base }}/discover" method="post">
+        <form id="auto-discover" action="{{ base }}/discover" method="post">
           <input type="hidden" name="csrf" value="{{ .CSRF }}" />
           <input type="hidden" name="mode" value="auto" />
           <button class="btn btn-primary max-sm:min-h-11 max-[380px]:px-3" type="submit">
@@ -31,6 +31,19 @@
         </form>
       </div>
     </div>
+    <section
+      class="card card-border mt-3 mb-2 max-w-xl gap-3 bg-base-200/50 p-4 sm:p-5"
+      data-first-discovery
+      aria-labelledby="first-device-title"
+    >
+      <div>
+        <h2 id="first-device-title" class="text-lg font-semibold">Find your first device</h2>
+        <p class="mt-1 text-sm text-base-content/75">Scan your network for Shelly devices.</p>
+      </div>
+      <button form="auto-discover" type="submit" class="btn btn-primary min-h-11 w-full sm:w-fit">
+        Discover devices
+      </button>
+    </section>
     <div
       hx-get="{{ base }}/discovery/progress"
       hx-trigger="every 2s"
@@ -126,7 +139,7 @@
 
 {{ define "discovery" }}
   {{ if .Discovery.Running }}
-    <div class="mt-3 grid max-w-xl gap-1.5">
+    <div data-discovery-running class="mt-3 grid max-w-xl gap-1.5">
       <div class="flex items-center gap-2 text-sm font-medium">
         {{ if not .Discovery.Total }}
           <span
