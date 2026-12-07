@@ -419,26 +419,59 @@
 }
 
 @media (max-width: 699px) {
-  .login-main { padding: 16px 20px; }
-  .login-shell { min-height: 0; grid-template-columns: 1fr; border-radius: 14px; }
-  .login-hero { flex-direction: row; gap: 4px; min-height: 190px; padding: 20px 22px; border-right: 0; border-bottom: 1px solid rgb(246 230 206 / 10%); }
+  .login-page { background: var(--login-surface); }
+  .login-main {
+    width: min(100%, 30rem);
+    margin: 0 auto;
+    padding: 8px 0 32px;
+  }
+  .login-shell { display: block; min-height: 0; overflow: visible; border: 0; }
+  .login-hero {
+    flex-direction: row;
+    gap: 4px;
+    min-height: 190px;
+    margin-inline: 8px;
+    padding: 20px 22px;
+    border: 0;
+    border-radius: 14px;
+  }
   .login-hero-copy { flex: 1; min-width: 0; }
   .login-hero h2 { font-size: clamp(24px, 4.8vw, 32px); letter-spacing: -.8px; }
   .login-hero h2 span { margin-top: 5px; }
   .login-mascot-scene { flex: 0 0 40%; max-width: 184px; margin: 0 -12px 0 0; }
   .login-mascot { width: 100%; }
   .login-mascot-caption { display: none; }
-  .login-form-panel { padding: 28px 24px; }
-  .login-form-heading h1 { font-size: 30px; }
-  .login-description { margin-top: 8px; font-size: 13px; }
-  .login-form { margin-top: 24px; gap: 18px; }
+
+  .login-form-panel { display: block; padding: 16px clamp(18px, 5vw, 32px) 0; }
+  .login-form-content { max-width: none; }
+  .login-form-heading h1 { font-size: clamp(30px, 7.5vw, 36px); }
+  .login-description { margin-top: 6px; font-size: .9375rem; }
+  .login-form { margin-top: 20px; gap: 16px; }
+  .login-field { gap: 6px; }
+  .login-field label { font-size: .875rem; }
+  .login-error { margin-top: 16px; }
+  .login-method-label { margin-top: 20px; font-size: .8125rem; }
+  .login-method-label + .login-form { margin-top: 12px; }
+  .login-method-label + .login-form .login-submit {
+    background: transparent;
+    border-color: #54706e;
+    color: var(--login-cream);
+  }
+  .login-method-label + .login-form .login-submit:hover { border-color: var(--login-lime); }
 }
 
 @media (max-width: 359px) {
-  .login-main { padding-inline: 12px; }
   .login-hero { min-height: 168px; padding: 18px; }
   .login-hero h2 { font-size: 23px; }
-  .login-form-panel { padding: 26px 20px; }
+}
+
+@media (min-width: 700px) and (max-width: 950px) and (max-height: 500px) {
+  .login-shell { min-height: 0; }
+  .login-hero { padding-block: 16px; }
+  .login-hero h2 { font-size: 30px; }
+  .login-mascot-scene { max-width: 180px; }
+  .login-form-panel { padding: 20px 24px; }
+  .login-form { margin-top: 16px; gap: 12px; }
 }
 
 /* Toast motion adapted from transitions-dev. */

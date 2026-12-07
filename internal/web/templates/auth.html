@@ -62,7 +62,9 @@
                     </svg>
                   </button>
                 </form>
-                <p class="login-description mt-6">Or sign in with your password.</p>
+                <p class="login-description login-method-label mt-6">
+                  Or sign in with your password.
+                </p>
               {{ end }}
               <form action="{{ base }}/login" method="post" class="login-form">
                 <input type="hidden" name="csrf" value="{{ .CSRF }}" />
