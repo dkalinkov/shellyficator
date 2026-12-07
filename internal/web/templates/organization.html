@@ -1,8 +1,18 @@
 {{ define "organization-fields" }}
+  {{ template "organization-room" . }}
+  <div class="flex flex-col gap-2 text-sm" data-label-picker="tags">
+    <label for="device-tags">Tags</label>
+    <div class="flex flex-wrap gap-1.5" data-tag-chips hidden></div>
+    {{ template "organization-tag-entry" . }}
+    {{ template "organization-tag-options" . }}
+  </div>
+{{ end }}
+
+{{ define "organization-room" }}
   <div class="flex flex-col gap-2 text-sm" data-label-picker="room">
     <label for="device-room">Room</label>
     <div
-      class="input group/room w-full gap-2 in-[#organization-dialog]:input-sm in-[#organization-dialog]:pointer-coarse:input-md data-[colored-label]:text-(--label-color)
+      class="input group/room w-full gap-2 in-[#organization-dialog]:input-sm in-[#organization-dialog]:pointer-coarse:input-md in-[#organization-dialog]:max-sm:min-h-11 data-[colored-label]:text-(--label-color)
         data-[colored-label]:[--input-color:var(--label-color)]"
       data-picker-field
     >
@@ -23,7 +33,7 @@
       />
       <button
         type="button"
-        class="btn btn-ghost btn-square btn-xs shrink-0 text-base-content/60
+        class="btn btn-ghost btn-square btn-xs shrink-0 text-base-content/60 in-[#organization-dialog]:max-sm:size-11
           [@media(pointer:coarse)]:size-8"
         aria-label="Clear room"
         data-picker-clear
@@ -35,7 +45,7 @@
       </button>
       <button
         type="button"
-        class="btn btn-ghost btn-square btn-xs shrink-0 text-base-content/60
+        class="btn btn-ghost btn-square btn-xs shrink-0 text-base-content/60 in-[#organization-dialog]:max-sm:size-11
           [@media(pointer:coarse)]:size-8"
         aria-label="Room suggestions"
         aria-controls="room-suggestions"
@@ -60,51 +70,53 @@
       {{ range .Rooms }}<option>{{ . }}</option>{{ end }}
     </select>
   </div>
-  <div class="flex flex-col gap-2 text-sm" data-label-picker="tags">
-    <label for="device-tags">Tags</label>
-    <div class="flex flex-wrap gap-1.5" data-tag-chips hidden></div>
-    <div
-      class="input w-full gap-2 in-[#organization-dialog]:input-sm in-[#organization-dialog]:pointer-coarse:input-md"
-      data-picker-field
-    >
-      <input
-        id="device-tags"
-        class="min-w-0 grow [@media(pointer:coarse)]:text-base"
-        name="tags"
-        value="{{ .Device.TagsText }}"
-        maxlength="500"
-        autocomplete="off"
-        placeholder="Find or add a tag…"
-        data-picker-input
-      />
-      <button
-        type="button"
-        class="btn btn-ghost btn-square btn-xs shrink-0 text-base-content/60
+{{ end }}
+
+{{ define "organization-tag-entry" }}
+  <div
+    class="input w-full gap-2 in-[#organization-dialog]:input-sm in-[#organization-dialog]:pointer-coarse:input-md in-[#organization-dialog]:max-sm:min-h-11"
+    data-picker-field
+  >
+    <input
+      id="device-tags"
+      class="min-w-0 grow [@media(pointer:coarse)]:text-base"
+      name="tags"
+      value="{{ .Device.TagsText }}"
+      maxlength="500"
+      autocomplete="off"
+      placeholder="Find or add a tag…"
+      data-picker-input
+    />
+    <button
+      type="button"
+      class="btn btn-ghost btn-square btn-xs shrink-0 text-base-content/60 in-[#organization-dialog]:max-sm:size-11
           [@media(pointer:coarse)]:size-8"
-        aria-label="Tag suggestions"
-        aria-controls="tag-suggestions"
-        aria-expanded="false"
-        data-picker-toggle
-      >
-        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-    </div>
-    <div
-      id="tag-suggestions"
-      class="card fixed z-[110] overflow-y-auto overscroll-contain border border-base-content/20
-        bg-base-300 p-1 shadow-xl"
-      role="listbox"
-      aria-label="Tags"
-      data-picker-menu
-      hidden
-    ></div>
-    <select data-picker-source hidden disabled>
-      {{ range .Tags }}<option>{{ . }}</option>{{ end }}
-    </select>
-    <p class="sr-only" data-picker-status role="status"></p>
+      aria-label="Tag suggestions"
+      aria-controls="tag-suggestions"
+      aria-expanded="false"
+      data-picker-toggle
+    >
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
   </div>
+  <div
+    id="tag-suggestions"
+    class="card fixed z-[110] overflow-y-auto overscroll-contain border border-base-content/20
+        bg-base-300 p-1 shadow-xl"
+    role="listbox"
+    aria-label="Tags"
+    data-picker-menu
+    hidden
+  ></div>
+{{ end }}
+
+{{ define "organization-tag-options" }}
+  <select data-picker-source hidden disabled>
+    {{ range .Tags }}<option>{{ . }}</option>{{ end }}
+  </select>
+  <p class="sr-only" data-picker-status role="status"></p>
 {{ end }}
 
 {{ define "organization-editor" }}
@@ -118,15 +130,20 @@
     data-organization-form
   >
     <input type="hidden" name="csrf" value="{{ .CSRF }}" />
-    <fieldset>
-      <div class="flex items-start justify-between gap-3 border-b border-base-content/10 px-4 py-3">
-        <div class="min-w-0">
-          <h2 id="organization-title" class="text-base font-semibold">Room & tags</h2>
-          <p class="mt-1 text-xs text-base-content/60 wrap-anywhere">{{ .Name }}</p>
+    <fieldset class="flex max-h-[calc(100dvh-26px)] min-w-0 flex-col">
+      <div class="flex shrink-0 items-start justify-between gap-3 px-4 pt-3 pb-2 sm:px-5">
+        <div class="min-w-0 py-1">
+          <h2
+            id="organization-title"
+            class="text-xl leading-tight font-semibold tracking-tight wrap-anywhere"
+          >
+            {{ .Name }}
+          </h2>
+          <p id="organization-context" class="mt-1 text-sm text-base-content/75">Room &amp; tags</p>
         </div>
         <button
           type="button"
-          class="btn btn-ghost btn-square btn-xs text-base-content/60 pointer-coarse:size-10"
+          class="btn btn-ghost btn-square size-11 shrink-0 text-base-content/65"
           aria-label="Close editor"
           data-organization-close
         >
@@ -135,23 +152,51 @@
           </svg>
         </button>
       </div>
-      <div class="grid gap-3 p-4">{{ template "organization-fields" . }}</div>
+      <div class="grid min-h-0 gap-4 overflow-y-auto overscroll-contain px-4 py-2 sm:px-5">
+        {{ template "organization-room" . }}
+        <div class="grid min-w-0 gap-2 text-sm" data-label-picker="tags">
+          <div class="flex items-center justify-between gap-2">
+            <span id="organization-tags-label" class="font-medium">Tags</span>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm -mr-2 min-h-11 gap-1 px-2 text-info"
+              aria-expanded="false"
+              aria-controls="organization-tag-search"
+              data-tag-search-toggle
+            >
+              Find or add
+            </button>
+          </div>
+          <div id="organization-tag-search" class="grid gap-1" hidden>
+            <label for="device-tags" class="sr-only">Find or add a tag</label>
+            {{ template "organization-tag-entry" . }}
+          </div>
+          <div
+            class="peer flex flex-wrap gap-2 empty:hidden"
+            role="group"
+            aria-labelledby="organization-tags-label"
+            data-tag-chips
+          ></div>
+          <p class="hidden text-sm text-base-content/65 peer-[:empty:not([hidden])]:block">
+            No tags yet.
+          </p>
+          {{ template "organization-tag-options" . }}
+        </div>
+      </div>
       <p
         class="alert alert-error mx-4 mb-3 w-auto py-2 text-sm"
         role="alert"
         data-organization-error
         hidden
       ></p>
-      <div class="flex justify-end gap-2 border-t border-base-content/10 px-4 py-3">
-        <button
-          type="button"
-          class="btn btn-sm btn-ghost pointer-coarse:min-h-10"
-          data-organization-close
-        >
+      <div
+        class="flex shrink-0 justify-end gap-2 px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:px-5"
+      >
+        <button type="button" class="btn btn-sm btn-ghost h-11 px-4" data-organization-close>
           Cancel
         </button>
-        <button type="submit" class="btn btn-sm btn-primary pointer-coarse:min-h-10">
-          Save
+        <button type="submit" class="btn btn-primary h-11">
+          Save changes
           <span
             class="loading loading-spinner loading-xs hidden in-[.htmx-request]:inline-block"
             aria-hidden="true"
@@ -172,8 +217,8 @@
 {{ define "organization-dialog" }}
   <dialog
     id="organization-dialog"
-    class="modal motion-reduce:transition-none"
-    aria-labelledby="organization-title"
+    class="modal open:backdrop-blur-xs motion-reduce:transition-none"
+    aria-labelledby="organization-title organization-context"
   >
     <div
       id="organization-content"
