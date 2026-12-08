@@ -5,7 +5,7 @@
     method="get"
     class="mb-5 flex flex-wrap items-end gap-3 max-sm:mb-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-2"
     hx-get="{{ base }}/inventory"
-    hx-trigger="submit, keyup[key=='Enter'] from:#search, input changed delay:350ms from:#search, change from:#room, change from:#tag-filter, change from:#group-by"
+    hx-trigger="submit, discovery-complete from:body, keyup[key=='Enter'] from:#search, input changed delay:350ms from:#search, change from:#room, change from:#tag-filter, change from:#group-by"
     hx-target="#inventory"
     hx-swap="innerHTML"
     hx-sync="#inventory:replace"
