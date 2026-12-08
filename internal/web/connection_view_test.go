@@ -67,11 +67,10 @@ func TestInventoryCloudIndicatorLinksToConnectionPanel(t *testing.T) {
 			t.Fatal(err)
 		}
 		html := body.String()
-		if strings.Contains(html, "cloud-indicator") != connected {
+		hasLink := strings.Contains(html, `href="/devices/lamp#detail-connection"`)
+		hasLabel := strings.Contains(html, `aria-label="Shelly Cloud: Connected for Desk lamp"`)
+		if hasLink != connected || hasLabel != connected {
 			t.Fatalf("unexpected cloud indicator for connected=%t", connected)
-		}
-		if connected && (!strings.Contains(html, `href="/devices/lamp#detail-connection"`) || !strings.Contains(html, `aria-label="Shelly Cloud: Connected for Desk lamp"`)) {
-			t.Fatal("cloud indicator lost its destination or accessible name")
 		}
 	}
 }
@@ -107,9 +106,12 @@ func TestConnectionFieldsUseIndependentReadStates(t *testing.T) {
 		}
 	}
 	for _, state := range []struct{ reported, label, tone string }{{"connecting", "Connecting", "blue"}, {"disconnected", "Disconnected", "error"}} {
-		wifi := wifiConnection(state.reported, true)
-		if wifi.Value != state.label || wifi.Tone != state.tone {
-			t.Fatalf("wrong Wi-Fi state: %+v", wifi)
+		device.StatusAvailable = true
+		device.Status["wifi"] = map[string]any{"status": state.reported}
+		network := detailDevice(device, nil, domain.ConfigurationComparison{}, nil).Network
+		i := slices.IndexFunc(network, func(field ConnectionField) bool { return field.Label == "Wi-Fi" })
+		if i < 0 || network[i].Value != state.label || network[i].Tone != state.tone {
+			t.Fatalf("wrong Wi-Fi state: %+v", network)
 		}
 	}
 }
