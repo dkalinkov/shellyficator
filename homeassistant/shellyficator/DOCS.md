@@ -3,8 +3,8 @@
 ## First start
 
 Start the app and choose **Open Web UI** or **Show in sidebar**. Turn on
-**Watchdog** under **Info** to restart the app if it hangs. Choose **Discover**
-to find devices. [Getting started](https://github.com/dkalinkov/shellyficator/blob/main/docs/wiki/getting-started.md#add-and-review-devices)
+**Watchdog** under **Info** to restart the app if it hangs. Choose **Discover devices**
+to start your first scan. Devices appear in the inventory when the scan finishes. [Getting started](https://github.com/dkalinkov/shellyficator/blob/main/docs/wiki/getting-started.md#add-and-review-devices)
 
 ## Configuration
 
