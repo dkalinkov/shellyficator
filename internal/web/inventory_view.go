@@ -15,7 +15,6 @@ type DeviceTable struct {
 	SignalValue, SignalTone                             string
 	Connectivity, ConnectivityTone, ConnectionInfo      string
 	ConnectivityIcon                                    string
-	Offline                                             bool
 	Configuration, ConfigurationTone, ConfigurationInfo string
 	Cloud                                               ConnectionState
 	Firmware                                            FirmwareView
@@ -61,7 +60,7 @@ func tableDevice(device domain.Device, baseline map[string]any, comparison domai
 		Configuration: "No baseline", ConfigurationTone: "muted",
 		Identity:          fmt.Sprintf("%s\n%s · Gen %d\nFirmware %s\nMAC %s", device.DeviceID, device.Model, device.Generation, device.Firmware, device.MAC),
 		ConnectionInfo:    "Checked " + formatTime(device.LastChecked) + "\nLast seen " + formatTime(device.LastSeen),
-		ConfigurationInfo: "Settings last read " + formatTime(device.LastCaptured),
+		ConfigurationInfo: "Settings last read · " + formatTime(device.LastCaptured),
 		Note:              previewText(device.Notes, 320),
 	}
 	if !currentConfig {
@@ -82,7 +81,6 @@ func tableDevice(device domain.Device, baseline map[string]any, comparison domai
 	if device.IdentityMismatch {
 		view.Connectivity, view.ConnectivityTone, view.ConnectivityIcon = "Identity mismatch", "error", "warning"
 	} else if !device.Reachable {
-		view.Offline = true
 		view.Connectivity, view.ConnectivityTone = "Offline", "error"
 		view.ConnectivityIcon = "close-circle"
 	} else if device.ConsecutiveFailures > 0 {
@@ -96,7 +94,7 @@ func tableDevice(device domain.Device, baseline map[string]any, comparison domai
 		view.ConnectionInfo += "\n" + problem
 	}
 	if !currentStatus && status != nil {
-		view.StatusInfo = "Last reported " + statusRead + "\nCurrent status could not be checked."
+		view.StatusInfo = "Last reported · " + statusRead + "\nCurrent status could not be checked."
 		view.ConnectionInfo += "\nShowing last reported values"
 	}
 	sys, _ := status["sys"].(map[string]any)
@@ -110,9 +108,9 @@ func tableDevice(device domain.Device, baseline map[string]any, comparison domai
 		view.Cloud.Tone = "muted"
 		view.Cloud.Info = view.StatusInfo
 	}
-	view.Cloud.Info += "\nStatus last read " + statusRead
+	view.Cloud.Info += "\nStatus last read · " + statusRead
 	if view.Cloud.Value == "Disabled" {
-		view.Cloud.Info += "\nSettings last read " + formatTime(device.LastCaptured)
+		view.Cloud.Info += "\nSettings last read · " + formatTime(device.LastCaptured)
 	}
 	if wifi, ok := status["wifi"].(map[string]any); ok {
 		if rssi, ok := wifi["rssi"].(float64); ok {
@@ -128,7 +126,7 @@ func tableDevice(device domain.Device, baseline map[string]any, comparison domai
 					view.SignalTone = "error"
 				}
 			} else {
-				view.Signal += " · last reported\nStatus last read " + statusRead
+				view.Signal += " · last reported\nStatus last read · " + statusRead
 			}
 		}
 	}
@@ -180,7 +178,7 @@ func tableDevice(device domain.Device, baseline map[string]any, comparison domai
 				break
 			}
 		}
-		line.Info = fmt.Sprintf("%s: %s\nMode: %s\nSettings last read %s", key, line.Type, line.Mode, formatTime(device.LastCaptured))
+		line.Info = fmt.Sprintf("%s: %s\nMode: %s\nSettings last read · %s", key, line.Type, line.Mode, formatTime(device.LastCaptured))
 		if view.SettingsWarning != "" {
 			line.Info += "\n" + view.SettingsWarning
 		}

@@ -1,8 +1,6 @@
 package web
 
 import (
-	"time"
-
 	"shellyficator/internal/domain"
 )
 
@@ -60,14 +58,12 @@ type DeviceView struct {
 	Tags                                       []string
 	Generation                                 int
 	AuthEnabled                                bool
-	LastSeen, LastChecked, LastCaptured        time.Time
+	LastChecked, LastCaptured                  string
 	HasCapture                                 bool
 }
 
 type SnapshotView struct {
-	IsBaseline           bool
-	ID, Reason, Firmware string
-	Captured             time.Time
+	ID, Reason, Firmware, Captured, CapturedISO string
 }
 
 type DifferenceView struct {

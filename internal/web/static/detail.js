@@ -1,9 +1,8 @@
-function revealDetailField() {
+function revealChannelNote() {
   let id;
   try { id = decodeURIComponent(window.location.hash.slice(1)); } catch { return; }
   const field = document.getElementById(id);
-  if (!field?.matches('textarea, input')) return;
-  const editor = field.closest('details');
+  const editor = field?.closest('.detail-note-editor');
   if (!editor) return;
   editor.open = true;
   requestAnimationFrame(() => {
@@ -11,69 +10,31 @@ function revealDetailField() {
     field.focus({preventScroll: true});
   });
 }
-window.addEventListener('hashchange', revealDetailField);
-revealDetailField();
+window.addEventListener('hashchange', revealChannelNote);
+revealChannelNote();
 
-const sectionNav = document.querySelector('.detail-nav');
-const sectionLinks = [...sectionNav.querySelectorAll('a')];
-let framePending = false;
-let currentLink = sectionNav.querySelector('[aria-current="location"]');
-
-function updateCurrentSection() {
-  framePending = false;
-  const sections = sectionLinks.filter(link => link.offsetWidth).map(link => ({
-    link,
-    section: document.getElementById(link.hash.slice(1)),
-  })).filter(item => item.section);
-  if (!sections.length) return;
-
-  // Anchor navigation leaves room for both sticky notices and the section bar.
-  const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-  const margin = parseFloat(getComputedStyle(sections[0].section).scrollMarginTop) || 0;
-  const line = Math.max(sectionNav.getBoundingClientRect().bottom, padding + margin) + 1;
-  let current = sections[0].link;
-  for (const {link, section} of sections) {
-    if (section.getBoundingClientRect().top <= line) current = link;
+const sectionLinks = [...document.querySelectorAll('.detail-nav a')];
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+    if (!visible.length) return;
+    for (const link of sectionLinks) {
+      const current = link.hash === '#' + visible[0].target.id;
+      link.classList.toggle('tab-active', current);
+      if (current) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+  }, {rootMargin: '-48px 0px -55% 0px'});
+  function observeSections() {
+    observer.disconnect();
+    for (const link of sectionLinks) {
+      const section = document.querySelector(link.hash);
+      if (section) observer.observe(section);
+    }
   }
-  if (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 1) {
-    // At the end, a short target may never reach the bar.
-    const target = document.querySelector(':target');
-    const chosen = target && target.getBoundingClientRect().top >= line - 2
-      && sections.find(({section}) => section.contains(target));
-    current = chosen ? chosen.link : sections.at(-1).link;
-  }
-
-  if (current !== currentLink) {
-    currentLink?.classList.remove('tab-active');
-    currentLink?.removeAttribute('aria-current');
-    current.classList.add('tab-active');
-    current.setAttribute('aria-current', 'location');
-    currentLink = current;
-  }
-  if (sectionNav.scrollWidth > sectionNav.clientWidth) {
-    const bounds = sectionNav.getBoundingClientRect();
-    const active = current.getBoundingClientRect();
-    if (active.left < bounds.left) sectionNav.scrollLeft += active.left - bounds.left;
-    if (active.right > bounds.right) sectionNav.scrollLeft += active.right - bounds.right;
-  }
+  observeSections();
+  document.addEventListener('htmx:afterSettle', observeSections);
 }
-
-function scheduleSectionUpdate() {
-  if (framePending) return;
-  framePending = true;
-  requestAnimationFrame(updateCurrentSection);
-}
-window.addEventListener('scroll', scheduleSectionUpdate, {passive: true});
-window.addEventListener('resize', scheduleSectionUpdate);
-window.addEventListener('hashchange', scheduleSectionUpdate);
-document.addEventListener('htmx:afterSettle', scheduleSectionUpdate);
-document.addEventListener('htmx:oobBeforeSwap', event => {
-  if (event.detail.target.id !== 'detail-history' || !document.getElementById('earlier-captures')?.open) return;
-  const incoming = event.detail.fragment.querySelector('#earlier-captures');
-  if (incoming) incoming.open = true;
-});
-if ('ResizeObserver' in window) new ResizeObserver(scheduleSectionUpdate).observe(document.getElementById('main'));
-scheduleSectionUpdate();
 
 document.addEventListener('htmx:afterSettle', () => {
   const heading = document.getElementById('device-heading');
@@ -89,7 +50,7 @@ document.addEventListener('submit', event => {
   button.setAttribute('aria-busy', 'true');
 });
 window.addEventListener('pageshow', () => {
-  for (const button of document.querySelectorAll('[data-device-action] button[aria-busy="true"]')) {
+  for (const button of document.querySelectorAll('[data-device-action] button')) {
     button.disabled = false;
     button.removeAttribute('aria-busy');
   }

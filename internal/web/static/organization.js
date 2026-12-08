@@ -36,16 +36,13 @@ function initializeLabelPickers(container) {
   for (const root of container.querySelectorAll('[data-label-picker]')) {
     if (labelPickers.has(root)) continue;
     const multiple = root.dataset.labelPicker === 'tags';
-    const dialog = root.closest('#organization-dialog');
     const input = root.querySelector('[data-picker-input]');
     const field = root.querySelector('[data-picker-field]');
     const menu = root.querySelector('[data-picker-menu]');
     const toggle = root.querySelector('[data-picker-toggle]');
     const clear = root.querySelector('[data-picker-clear]');
     const chips = root.querySelector('[data-tag-chips]');
-    const searchToggle = root.querySelector('[data-tag-search-toggle]');
     const status = root.querySelector('[data-picker-status]');
-    const tagError = root.querySelector('#device-tags-error');
     let known = [...root.querySelectorAll('[data-picker-source] option')].map(option => option.textContent);
     let selected = [];
     let choices = [];
@@ -68,31 +65,7 @@ function initializeLabelPickers(container) {
       input.removeAttribute('name');
       root.append(serialized);
       input.value = '';
-      if (searchToggle) known = [...new Set([...selected, ...known])];
     }
-
-    function showTagSearch(show) {
-      document.getElementById(searchToggle.getAttribute('aria-controls')).hidden = !show;
-      searchToggle.setAttribute('aria-expanded', String(show));
-      searchToggle.textContent = show ? 'Close search' : 'Find or add';
-      chips.hidden = show;
-      if (show) {
-        input.focus();
-        open(true);
-      } else {
-        close();
-        searchToggle.focus({preventScroll: true});
-      }
-    }
-
-    searchToggle?.addEventListener('click', () => {
-      if (searchToggle.getAttribute('aria-expanded') === 'false') showTagSearch(true);
-      else {
-        input.value = '';
-        tagError.textContent = '';
-        showTagSearch(false);
-      }
-    });
 
     function close() {
       menu.hidden = true;
@@ -119,8 +92,8 @@ function initializeLabelPickers(container) {
       const query = showAll ? '' : cleanLabel(input.value);
       const key = query.toLowerCase();
       choices = known.filter(value => value.toLowerCase().includes(key) &&
-        (searchToggle || !multiple || !selected.some(tag => tag.toLowerCase() === value.toLowerCase())))
-        .sort((a, b) => a.localeCompare(b)).map(value => ({value, label: searchToggle && selected.includes(value) ? 'Remove ' + value : value}));
+        (!multiple || !selected.some(tag => tag.toLowerCase() === value.toLowerCase())))
+        .sort((a, b) => a.localeCompare(b)).map(value => ({value, label: value}));
       if (!multiple && !query) choices.unshift({value: '', label: 'No room'});
       if (query && !known.some(value => value.toLowerCase() === key) &&
         !selected.some(value => value.toLowerCase() === key)) {
@@ -159,53 +132,19 @@ function initializeLabelPickers(container) {
       menu.hidden = false;
       input.setAttribute('aria-expanded', 'true');
       toggle.setAttribute('aria-expanded', 'true');
-      menu.scrollTop = 0;
-      if (dialog) return;
       const rect = field.getBoundingClientRect();
       const below = window.innerHeight - rect.bottom - 18;
       const above = rect.top - 18;
-      const upwards = below < 160 && above > below;
+      const upwards = (multiple && root.closest('dialog')) || (below < 160 && above > below);
       menu.style.width = rect.width + 'px';
       menu.style.left = rect.left + 'px';
       menu.style.maxHeight = Math.max(48, Math.min(208, upwards ? above : below)) + 'px';
       menu.style.top = (upwards ? rect.top - menu.offsetHeight - 6 : rect.bottom + 6) + 'px';
-    }
-
-    function removeTag(value) {
-      selected = selected.filter(tag => tag !== value);
-      tagError.textContent = '';
-      renderTags();
-      status.textContent = 'Removed tag ' + value;
-    }
-
-    function renderTagChoices() {
-      for (const value of known.slice(chips.childElementCount)) {
-        const label = document.createElement('label');
-        label.className = 'organization-tag';
-        colorLabel(label, value);
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.className = 'checkbox checkbox-xs';
-        checkbox.value = value;
-        checkbox.addEventListener('change', () => {
-          if (checkbox.checked) {
-            if (!addTags([value], checkbox)) checkbox.checked = false;
-          } else {
-            removeTag(value);
-          }
-        });
-        label.append(checkbox, document.createTextNode(value));
-        chips.append(label);
-      }
-      for (const checkbox of chips.querySelectorAll('input')) checkbox.checked = selected.includes(checkbox.value);
+      menu.scrollTop = 0;
     }
 
     function renderTags() {
       serialized.value = selected.join(', ');
-      if (searchToggle) {
-        renderTagChoices();
-        return;
-      }
       chips.replaceChildren();
       chips.hidden = !selected.length;
       for (const value of selected) {
@@ -221,7 +160,10 @@ function initializeLabelPickers(container) {
         remove.setAttribute('aria-label', 'Remove tag ' + value);
         remove.textContent = '×';
         remove.addEventListener('click', () => {
-          removeTag(value);
+          selected = selected.filter(tag => tag !== value);
+          renderTags();
+          input.setCustomValidity('');
+          status.textContent = 'Removed tag ' + value;
           input.focus();
           close();
         });
@@ -230,22 +172,20 @@ function initializeLabelPickers(container) {
       }
     }
 
-    function addTags(values, validityTarget = input) {
+    function addTags(values) {
       const next = [...selected];
       for (let value of values) {
         value = canonical(cleanLabel(value));
         if (value && !next.some(tag => tag.toLowerCase() === value.toLowerCase())) next.push(value);
       }
       if ([...next.join(', ')].length > 500) {
-        const disclosure = root.closest('details');
-        if (disclosure) disclosure.open = true;
-        tagError.textContent = 'Tags can contain at most 500 characters in total.';
-        validityTarget.focus();
+        input.setCustomValidity('Tags can contain at most 500 characters in total.');
+        input.reportValidity();
         return false;
       }
       selected = next;
       for (const value of selected) if (!known.includes(value)) known.push(value);
-      tagError.textContent = '';
+      input.setCustomValidity('');
       renderTags();
       status.textContent = 'Selected tags: ' + selected.join(', ');
       return true;
@@ -253,13 +193,8 @@ function initializeLabelPickers(container) {
 
     function choose(value) {
       if (multiple) {
-        if (searchToggle && selected.includes(canonical(value))) removeTag(canonical(value));
-        else if (!addTags(tagParts(value))) return;
+        if (!addTags(tagParts(value))) return;
         input.value = '';
-        if (searchToggle) {
-          showTagSearch(false);
-          return;
-        }
       } else {
         input.value = canonical(value);
         clear.hidden = !input.value;
@@ -277,7 +212,7 @@ function initializeLabelPickers(container) {
     });
     input.addEventListener('click', () => { if (menu.hidden) open(true); });
     input.addEventListener('input', event => {
-      if (tagError) tagError.textContent = '';
+      input.setCustomValidity('');
       if (clear && !multiple) clear.hidden = !input.value;
       if (!multiple) colorLabel(field, input.value);
       if (multiple && !event.isComposing && input.value.includes(',')) {
@@ -298,7 +233,7 @@ function initializeLabelPickers(container) {
         if (active >= 0) choose(choices[active].value);
         else if (cleanLabel(input.value)) choose(cleanLabel(input.value));
         else close();
-      }
+      } else if (event.key === 'Tab') close();
     });
     if (multiple) {
       input.addEventListener('paste', event => {
@@ -323,10 +258,7 @@ function initializeLabelPickers(container) {
         open(true);
       });
     }
-    root.addEventListener('focusout', event => {
-      if (!dialog && !root.contains(event.relatedTarget)) close();
-    });
-    root.addEventListener('keydown', event => { if (event.key === 'Tab') close(); });
+    root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) close(); });
     labelPickers.set(root, {
       commit() {
         if (multiple) {
@@ -354,8 +286,6 @@ function initializeTagFilter() {
   const options = root.querySelector('[data-filter-options]');
   const serialized = root.querySelector('input[name="tags"]');
   const status = root.querySelector('[data-filter-status]');
-  const selectionCount = root.querySelector('[data-selection-count]');
-  const phone = matchMedia('(width < 40rem)');
   const readOptions = () => [...root.querySelectorAll('[data-picker-source] option')].map(option => option.textContent);
   let known = readOptions();
   let selected = tagParts(serialized.value);
@@ -366,7 +296,6 @@ function initializeTagFilter() {
     summary.textContent = selected.length === 1 ? selected[0] : selected.length ? 'Selected tags' : 'All tags';
     colorLabel(summary, selected.length === 1 ? selected[0] : '');
     count.textContent = selected.length;
-    selectionCount.textContent = selected.length ? selected.length + ' selected' : '';
     count.hidden = clear.hidden = !selected.length;
     clearAll.disabled = !selected.length;
     root.toggleAttribute('data-active', Boolean(selected.length));
@@ -376,7 +305,7 @@ function initializeTagFilter() {
   }
 
   function close(restoreFocus = false) {
-    if (menu.open) menu.close();
+    menu.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
     if (restoreFocus) toggle.focus({preventScroll: true});
   }
@@ -384,17 +313,12 @@ function initializeTagFilter() {
   function renderOptions() {
     const focused = options.contains(document.activeElement) ? document.activeElement.value : null;
     const query = cleanLabel(search.value).toLowerCase();
-    if (menu.matches(':modal')) {
-      // Keep search and Done in place while the result list changes.
-      if (!query) menu.style.height = '';
-      else if (!menu.style.height) menu.style.height = menu.offsetHeight + 'px';
-    }
     const values = [...new Set([...known, ...selected])].filter(value => value.toLowerCase().includes(query))
       .sort((a, b) => Number(isSelected(b)) - Number(isSelected(a)) || a.localeCompare(b));
     options.replaceChildren();
     for (const value of values) {
       const label = document.createElement('label');
-      label.className = 'btn btn-ghost h-auto min-h-10 w-full justify-start gap-2.5 px-3 py-2 text-sm leading-5 font-normal whitespace-normal text-(--label-color) has-focus-visible:bg-base-content/10 max-sm:min-h-11 max-sm:has-checked:bg-base-content/6 [@media(pointer:coarse)]:min-h-11';
+      label.className = 'btn btn-ghost h-auto min-h-10 w-full justify-start gap-2.5 px-3 py-2 text-sm leading-5 font-normal whitespace-normal text-(--label-color) has-focus-visible:bg-base-content/10 [@media(pointer:coarse)]:min-h-11';
       colorLabel(label, value);
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
@@ -425,19 +349,14 @@ function initializeTagFilter() {
       empty.textContent = query ? 'No matching tags.' : 'No tags available.';
       options.append(empty);
     }
-    if (menu.open) positionMenu();
+    if (!menu.hidden) positionMenu();
   }
 
   function positionMenu() {
-    if (!menu.open) return;
+    if (menu.hidden) return;
+    const rect = toggle.closest('[data-filter-control]').getBoundingClientRect();
     const viewportHeight = window.visualViewport?.height || window.innerHeight;
     const viewportTop = window.visualViewport?.offsetTop || 0;
-    if (menu.matches(':modal')) {
-      menu.style.maxHeight = Math.min(484, viewportHeight - 24) + 'px';
-      menu.style.top = viewportTop + viewportHeight / 2 + 'px';
-      return;
-    }
-    const rect = toggle.closest('[data-filter-control]').getBoundingClientRect();
     const below = viewportTop + viewportHeight - rect.bottom - 14;
     const above = rect.top - viewportTop - 14;
     const upwards = below < 240 && above > below;
@@ -453,9 +372,7 @@ function initializeTagFilter() {
     closeLabelMenus(toggle);
     search.value = '';
     renderOptions();
-    menu.removeAttribute('style');
-    if (phone.matches) menu.showModal();
-    else menu.open = true;
+    menu.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
     positionMenu();
     options.scrollTop = 0;
@@ -469,14 +386,7 @@ function initializeTagFilter() {
     root.dispatchEvent(new Event('change', {bubbles: true}));
   }
 
-  phone.addEventListener('change', () => { if (menu.open) close(true); });
-  menu.addEventListener('cancel', event => { event.preventDefault(); close(true); });
-  menu.addEventListener('click', event => {
-    if (event.target !== menu || !menu.matches(':modal')) return;
-    const rect = menu.getBoundingClientRect();
-    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close(true);
-  });
-  toggle.addEventListener('click', () => { if (!menu.open) open(); else close(); });
+  toggle.addEventListener('click', () => { if (menu.hidden) open(); else close(); });
   toggle.addEventListener('keydown', event => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
@@ -510,12 +420,11 @@ function initializeTagFilter() {
   clearAll.addEventListener('click', () => { clearSelection(); search.focus({preventScroll: true}); });
   root.querySelector('[data-filter-done]').addEventListener('click', () => close(true));
   root.addEventListener('focusout', event => {
-    if (menu.matches(':modal') || root.contains(event.relatedTarget)) return;
+    if (root.contains(event.relatedTarget)) return;
     // Option updates can briefly remove the focused checkbox before restoring it.
     setTimeout(() => { if (!root.contains(document.activeElement)) close(); }, 0);
   });
   window.visualViewport?.addEventListener('resize', positionMenu);
-  window.visualViewport?.addEventListener('scroll', positionMenu);
   updateSummary();
   tagFilters.set(root, {
     close,
@@ -524,7 +433,7 @@ function initializeTagFilter() {
       const next = readOptions();
       if (JSON.stringify(next) === JSON.stringify(known)) return;
       known = next;
-      if (menu.open) renderOptions();
+      if (!menu.hidden) renderOptions();
     }
   });
 }
@@ -547,19 +456,10 @@ function closeLabelMenus(target) {
     if (!(target instanceof Node) || !root.contains(target)) tagFilters.get(root)?.close();
   }
 }
-// Inline suggestions can move the tapped control when they collapse. Let its click finish first.
-document.addEventListener('click', event => {
-  if (event.target.closest('#organization-dialog')) closeLabelMenus(event.target);
-});
-for (const eventName of ['pointerdown', 'scroll']) {
-  document.addEventListener(eventName, event => {
-    if (!event.target.closest?.('#organization-dialog') && !document.querySelector('[data-filter-menu]:modal')) closeLabelMenus(event.target);
-  }, eventName === 'scroll');
-}
+document.addEventListener('pointerdown', event => closeLabelMenus(event.target));
+document.addEventListener('scroll', event => closeLabelMenus(event.target), true);
 window.addEventListener('resize', () => {
-  for (const root of document.querySelectorAll('[data-label-picker]')) {
-    if (!root.closest('#organization-dialog')) labelPickers.get(root)?.close();
-  }
+  for (const root of document.querySelectorAll('[data-label-picker]')) labelPickers.get(root)?.close();
   for (const root of document.querySelectorAll('[data-tag-filter]')) tagFilters.get(root)?.positionMenu();
 });
 document.addEventListener('keydown', event => {
@@ -572,7 +472,7 @@ document.addEventListener('keydown', event => {
     return;
   }
   for (const root of document.querySelectorAll('[data-tag-filter]')) {
-    if (!root.querySelector('[data-filter-menu]').open) continue;
+    if (root.querySelector('[data-filter-menu]').hidden) continue;
     event.preventDefault();
     tagFilters.get(root)?.close(true);
   }
@@ -612,16 +512,9 @@ document.addEventListener('htmx:afterSwap', event => {
   if (!event.detail.target.querySelector('[data-organization-form]')) return;
   hideTooltip();
   organizationDialog.showModal();
-  if (organizationField === 'device-tags') {
-    const tags = organizationDialog.querySelector('[data-tag-chips] input');
-    (tags || organizationDialog.querySelector('[data-tag-search-toggle]')).focus();
-  } else if (matchMedia('(pointer: coarse)').matches) {
-    organizationDialog.querySelector('[aria-controls="room-suggestions"][data-picker-toggle]').focus();
-  } else {
-    const input = document.getElementById('device-room');
-    input.focus();
-    input.select();
-  }
+  const input = document.getElementById(organizationField || 'device-room');
+  input.focus();
+  input.select();
 });
 document.addEventListener('htmx:configRequest', event => {
   if (!event.detail.elt.matches('[data-organization-form]')) return;

@@ -13,7 +13,7 @@ func formatTime(value time.Time) string {
 	if value.IsZero() {
 		return "Never"
 	}
-	return value.Local().Format("2 Jan 2006 at 15:04:05 MST")
+	return value.Local().Format("02 Jan, 15:04:05")
 }
 
 func display(value any) string {
@@ -32,8 +32,8 @@ func deviceView(device domain.Device) DeviceView {
 		Address: device.Address, Generation: device.Generation,
 		Room: device.Room, Tags: device.Tags, TagsText: strings.Join(device.Tags, ", "),
 		Notes: device.Notes, Problem: device.Problem, AuthEnabled: device.AuthEnabled,
-		BaselineID: device.BaselineID,
-		LastSeen:   device.LastSeen, LastChecked: device.LastChecked, LastCaptured: device.LastCaptured,
+		BaselineID:  device.BaselineID,
+		LastChecked: formatTime(device.LastChecked), LastCaptured: formatTime(device.LastCaptured),
 		HasCapture: !device.LastCaptured.IsZero(),
 	}
 }
@@ -68,8 +68,7 @@ func devicePage(meta PageMeta, details domain.DeviceDetails, policy domain.Watch
 	for _, snapshot := range details.Snapshots {
 		page.Snapshots = append(page.Snapshots, SnapshotView{
 			ID: snapshot.ID, Reason: snapshot.Reason, Firmware: snapshot.Firmware,
-			IsBaseline: snapshot.ID != "" && snapshot.ID == device.BaselineID,
-			Captured:   snapshot.Captured,
+			Captured: formatTime(snapshot.Captured), CapturedISO: snapshot.Captured.Format(time.RFC3339Nano),
 		})
 	}
 	page.Detail = detailDevice(device, details.Baseline, comparison, details.ChannelNotes)

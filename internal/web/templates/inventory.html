@@ -1,8 +1,6 @@
 {{ define "inventory" }}
   <div
     hidden
-    {{ if not .Total }}data-inventory-empty{{ end }}
-    {{ if or .Query .Room .SelectedTags }}data-filtered{{ end }}
     data-firmware-watch
     hx-get="{{ base }}/inventory"
     hx-trigger="firmware-progress from:body{{ if .FirmwareRunning }}
@@ -13,85 +11,75 @@
     hx-swap="innerHTML"
     hx-sync="#inventory:drop"
   ></div>
-  {{ if .Total }}
-    <div class="inventory-panel card card-border overflow-hidden bg-base-200/50">
-      <section
-        class="inventory-summary {{ if not .Devices }}
-          max-sm:sr-only
-        {{ end }} grid grid-cols-2 gap-x-6 gap-y-2 border-b border-base-content/10
+  <div class="inventory-panel card card-border overflow-hidden bg-base-200/50">
+    <section
+      class="inventory-summary grid grid-cols-2 gap-x-6 gap-y-2 border-b border-base-content/10
       px-4 py-3 text-xs text-base-content/60 sm:flex sm:flex-wrap sm:items-center
       *:inline-flex *:items-center *:gap-1.5 [&_strong]:font-medium [&_strong]:tabular-nums"
-        aria-label="Inventory summary"
-      >
-        <span class="inventory-count">
-          <strong>{{ .Total }}</strong>
-          devices
+      aria-label="Inventory summary"
+    >
+      <span>
+        <strong>{{ .Total }}</strong>
+        devices
+      </span>
+      <span class="summary-online text-success">
+        <span class="status status-success" aria-hidden="true"></span>
+        <strong>{{ .Reachable }}</strong>
+        reachable
+      </span>
+      <span class="{{ if .Changed }}text-warning{{ end }}">
+        <strong>{{ .Changed }}</strong>
+        changed
+      </span>
+      <span class="{{ if .Unprotected }}text-warning{{ end }}">
+        <strong>{{ .Unprotected }}</strong>
+        unprotected
+      </span>
+      {{ if .Updates }}
+        <span class="text-warning">
+          <svg class="icon" aria-hidden="true"><use href="#icon-update"></use></svg>
+          <strong>{{ .Updates }}</strong>
+          {{ if eq .Updates 1 }}
+            update available
+          {{ else }}
+            updates available
+          {{ end }}
         </span>
-        <span class="inventory-count summary-online text-success">
-          <span class="status status-success" aria-hidden="true"></span>
-          <strong>{{ .Reachable }}</strong>
-          reachable
-        </span>
-        <span class="inventory-count {{ if .Changed }}text-warning{{ end }}">
-          <strong>{{ .Changed }}</strong>
-          changed
-        </span>
-        <span class="inventory-count {{ if .Unprotected }}text-warning{{ end }}">
-          <strong>{{ .Unprotected }}</strong>
-          unprotected
-        </span>
-        {{ if .Updates }}
-          <span class="summary-updates text-warning">
-            <svg class="icon" aria-hidden="true"><use href="#icon-update"></use></svg>
-            <strong>{{ .Updates }}</strong>
-            {{ if eq .Updates 1 }}
-              update available
-            {{ else }}
-              updates available
-            {{ end }}
-          </span>
-        {{ end }}
-        {{ if or .Query .Room .SelectedTags }}
-          <span class="summary-filtered col-span-2 sm:ml-auto">{{ len .Devices }} shown</span>
-        {{ end }}
-      </section>
-      {{ if .Devices }}
-        {{ if .RoomGroups }}
-          {{ range .RoomGroups }}{{ template "inventory-room" . }}{{ end }}
-        {{ else }}
-          {{ template "inventory-table" .Devices }}
-        {{ end }}
-      {{ else }}
-        <section
-          class="grid justify-items-start gap-3 p-4 sm:p-5"
-          aria-labelledby="no-matches-title"
-        >
-          <div>
-            <h2 id="no-matches-title" class="text-lg font-semibold">No matching devices.</h2>
-            <p class="mt-1 text-sm text-base-content/75">
-              {{ if and .Query (or .Room .SelectedTags) }}
-                Try another search or remove a filter.
-              {{ else if .Query }}
-                Try another device name, IP address, or room.
-              {{ else }}
-                Try another room or tag.
-              {{ end }}
-            </p>
-          </div>
-          <a
-            href="{{ base }}/{{ if .GroupBy }}?group=room{{ end }}"
-            class="btn btn-outline min-h-11 w-full sm:w-fit"
-          >
-            {{ if eq .Total 1 }}
-              Show 1 device
-            {{ else }}
-              Show all {{ .Total }} devices
-            {{ end }}
-          </a>
-        </section>
       {{ end }}
-    </div>
-  {{ end }}
+      <a
+        id="firmware-open-all"
+        href="{{ base }}/firmware"
+        hx-get="{{ base }}/firmware"
+        hx-include="#filters"
+        hx-target="#firmware-dialog-content"
+        data-firmware-open
+        aria-haspopup="dialog"
+        aria-controls="firmware-dialog"
+        class="btn btn-xs btn-outline col-span-2 pointer-coarse:min-h-10 sm:ml-auto"
+      >
+        <svg class="icon" aria-hidden="true"><use href="#icon-update"></use></svg>
+        Update devices…
+      </a>
+      {{ if or .Query .Room .SelectedTags }}
+        <span class="summary-filtered col-span-2 sm:ml-auto">{{ len .Devices }} shown</span>
+      {{ end }}
+    </section>
+    {{ if .Devices }}
+      {{ if .RoomGroups }}
+        {{ range .RoomGroups }}{{ template "inventory-room" . }}{{ end }}
+      {{ else }}
+        {{ template "inventory-table" .Devices }}
+      {{ end }}
+    {{ else }}
+      <p class="px-6 py-10 text-center text-sm text-base-content/55">
+        {{ if .Total }}
+          No matching devices.
+        {{ else }}
+          No devices.
+        {{ end }}
+      </p>
+    {{ end }}
+  </div>
 {{ end }}
 
 {{ define "inventory-room" }}
@@ -116,29 +104,16 @@
         aria-expanded="true"
         aria-controls="room-panel-{{ .Index }}"
       >
-        <span class="min-w-0 flex-1 text-left">
-          <span class="inventory-room-name flex min-w-0 items-center gap-2 wrap-anywhere">
-            <span
-              class="status hidden bg-(--label-color) sm:group-data-[colored-label]/label:inline-block"
-              aria-hidden="true"
-            ></span>
-            <svg class="icon shrink-0 sm:hidden" aria-hidden="true">
-              <use href="#icon-pin"></use>
-            </svg>
-            {{ if .Room }}
-              {{ .Room }}
-            {{ else }}
-              No room
-            {{ end }}
-          </span>
+        <span class="inventory-room-name flex min-w-0 flex-1 items-center gap-2 wrap-anywhere">
           <span
-            class="room-device-preview hidden truncate text-xs font-normal text-base-content/70 max-sm:group-data-[open=false]/room:block"
-          >
-            {{- range $index, $device := .Devices -}}
-              {{- if eq $index 2 -}}…{{- break -}}{{- end -}}
-              {{- if $index -}}{{ printf ", %s" .Name }}{{- else -}}{{ .Name }}{{- end -}}
-            {{- end -}}
-          </span>
+            class="status hidden bg-(--label-color) group-data-[colored-label]/label:inline-block"
+            aria-hidden="true"
+          ></span>
+          {{ if .Room }}
+            {{ .Room }}
+          {{ else }}
+            No room
+          {{ end }}
         </span>
         <span class="inventory-room-count shrink-0 text-xs font-normal text-base-content/60">
           {{ len .Devices }} {{ if eq (len .Devices) 1 }}device{{ else }}devices{{ end }}

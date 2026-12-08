@@ -1,20 +1,3 @@
-const clockFormat = new Intl.DateTimeFormat(undefined, {timeStyle: 'short'});
-const dateFormat = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium'});
-const preciseFormat = new Intl.DateTimeFormat(undefined, {dateStyle: 'full', timeStyle: 'long'});
-
-function formatReadingTimes() {
-  for (const element of document.querySelectorAll('time.detail-time')) {
-    const instant = new Date(element.dateTime);
-    if (Number.isNaN(instant.getTime())) continue;
-    element.querySelector('[data-clock]').textContent = clockFormat.format(instant);
-    element.querySelector('[data-date]').textContent = dateFormat.format(instant);
-    element.title = preciseFormat.format(instant);
-  }
-}
-formatReadingTimes();
-
-document.addEventListener('htmx:afterSettle', formatReadingTimes);
-
 const basePath = document.querySelector('meta[name="base-path"]').content;
 const toastStack = document.getElementById('toast-stack');
 const toastTemplate = document.getElementById('toast-template');
@@ -25,13 +8,6 @@ const toastStyles = {
   warning: ['alert-warning', 'warning'],
   error: ['alert-error', 'close-circle'],
 };
-
-// Keep sticky device tabs and room headings below the mobile notice stack.
-if (toastStack && 'ResizeObserver' in window) {
-  new ResizeObserver(() => {
-    document.documentElement.style.setProperty('--notice-stack-height', toastStack.offsetHeight + 'px');
-  }).observe(toastStack);
-}
 
 function showToast(message, level = 'info') {
   if (!toastStack || !toastTemplate || typeof message !== 'string' || !message.trim()) return;
@@ -126,31 +102,6 @@ for (const name of ['htmx:responseError', 'htmx:sendError', 'htmx:timeout']) {
     let message = source.id === 'inventory' ? 'Refresh failed. Try again.' : 'Request failed. Try again.';
     try { message = JSON.parse(event.detail.xhr.responseText).message || message; } catch { /* Network failure. */ }
     showToast(message, 'error');
-  });
-}
-const projectMenuToggle = document.getElementById('project-menu-toggle');
-if (projectMenuToggle && 'showPopover' in HTMLElement.prototype) {
-  const actions = document.getElementById('project-actions');
-  const phone = matchMedia('(width < 40rem)');
-  function adaptProjectMenu() {
-    actions.toggleAttribute('popover', phone.matches);
-    projectMenuToggle.hidden = !phone.matches;
-  }
-  actions.addEventListener('beforetoggle', event => {
-    if (event.newState === 'open') {
-      actions.style.top = (scrollY + projectMenuToggle.getBoundingClientRect().bottom + 4) + 'px';
-    }
-  });
-  phone.addEventListener('change', adaptProjectMenu);
-  adaptProjectMenu();
-}
-
-const inventoryFilterToggle = document.getElementById('inventory-filter-toggle');
-if (inventoryFilterToggle) {
-  inventoryFilterToggle.hidden = false;
-  inventoryFilterToggle.addEventListener('click', () => {
-    const open = inventoryFilterToggle.getAttribute('aria-expanded') === 'true';
-    inventoryFilterToggle.setAttribute('aria-expanded', String(!open));
   });
 }
 document.addEventListener('change', event => {

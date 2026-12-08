@@ -57,7 +57,9 @@ func (s *Server) listFiltered(e *core.RequestEvent, filter inventoryFilter, grou
 	if err != nil {
 		return InventoryPage{}, err
 	}
-	return inventoryPage(s.pageMeta(e, "Devices"), entries, filter, groupBy, preferences), nil
+	page := inventoryPage(s.pageMeta(e, "Devices"), entries, filter, groupBy, preferences)
+	page.Discovery = s.devices.Discovery()
+	return page, nil
 }
 
 func inventoryPage(meta PageMeta, entries []domain.InventoryEntry, filter inventoryFilter, groupBy string, watch domain.WatchPreferences) InventoryPage {
@@ -187,13 +189,10 @@ func inventoryURL(page InventoryPage) string {
 }
 
 func (s *Server) dashboard(e *core.RequestEvent) error {
-	// Read scan state first so a completed scan is reflected in the inventory below.
-	discovery := s.devices.Discovery()
 	page, err := s.list(e)
 	if err != nil {
 		return err
 	}
-	page.Discovery = discovery
 	page.RememberedNetworks, _ = s.devices.DiscoveryNetworks()
 	networks, _ := s.devices.LocalNetworks()
 	for _, network := range networks {
@@ -213,11 +212,7 @@ func (s *Server) forgetNetwork(e *core.RequestEvent) error {
 }
 
 func (s *Server) progress(e *core.RequestEvent) error {
-	discovery := s.devices.Discovery()
-	if !discovery.Running && e.Request.URL.Query().Get("was_running") == "1" {
-		e.Response.Header().Set("HX-Trigger", "discovery-complete")
-	}
-	return s.render(e, "discovery", DiscoveryPage{Discovery: discovery})
+	return s.render(e, "discovery", DiscoveryPage{Discovery: s.devices.Discovery()})
 }
 
 func (s *Server) discover(e *core.RequestEvent) error {

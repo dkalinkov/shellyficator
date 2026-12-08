@@ -1,15 +1,11 @@
 package web
 
 import (
-	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"reflect"
-	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"shellyficator/internal/domain"
 
@@ -29,64 +25,66 @@ func detailEvent(s *testServer, id, method, action string, form url.Values) (*co
 	return &core.RequestEvent{App: s.store.App, Event: router.Event{Request: request, Response: response}}, response
 }
 
-func TestDeviceDetailChannelOrderAndReadings(t *testing.T) {
-	device := domain.Device{
-		Reachable: true, StatusAvailable: true, ConfigAvailable: true,
-		Status: map[string]any{
-			"switch:3":  map[string]any{"output": true, "temperature": map[string]any{"tC": nil}},
-			"switch:10": map[string]any{"output": false},
-			"input:9":   map[string]any{"state": nil},
-			"input:10":  map[string]any{"state": false},
-			"wifi":      map[string]any{"rssi": 0.0},
-			"sys":       map[string]any{"uptime": 0.0},
-		},
-		Config: map[string]any{
-			"switch:3": map[string]any{"input_id": 9.0, "in_mode": "detached"},
-			"input:9":  map[string]any{"type": "button"},
-			"input:10": map[string]any{"type": "switch"},
-		},
-	}
-	view := detailDevice(device, device.Config, domain.ConfigurationComparison{}, map[string]string{"input:9": "Physical switch note"})
+func TestDeviceDetailReadingStatesAndMappings(t *testing.T) {
+	s, id := refreshTestServer(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(404) })
+	record, _ := s.record(id)
+	record.Set("name", "Desk <light>")
+	record.Set("status", map[string]any{
+		"switch:3":  map[string]any{"output": true, "temperature": map[string]any{"tC": nil}, "apower": 105},
+		"switch:10": map[string]any{"output": false},
+		"input:9":   map[string]any{"state": nil}, "input:10": map[string]any{"state": false},
+		"wifi":  map[string]any{"rssi": 0, "ssid": "home_IoT"},
+		"sys":   map[string]any{"uptime": 0},
+		"cloud": map[string]any{"connected": false},
+	})
+	record.Set("config", map[string]any{
+		"switch:3":  map[string]any{"input_id": 9, "in_mode": "detached", "initial_state": "restore_last"},
+		"switch:10": map[string]any{"in_mode": "follow"},
+		"input:9":   map[string]any{"type": "button", "enable": false, "invert": false},
+		"input:10":  map[string]any{"type": "switch", "enable": true},
+	})
+	baseline := objectField(record, "config")
+	view := detailDevice(domainRecord(record), baseline, domain.ConfigurationComparison{}, map[string]string{"input:9": "Physical switch note"})
 	if len(view.Outputs) != 2 || len(view.Inputs) != 2 || view.Outputs[0].Key != "switch:3" || view.Outputs[1].Key != "switch:10" {
 		t.Fatalf("incorrect grouping/order: %+v", view)
 	}
 	if view.Inputs[0].State != "Not reported" || view.Inputs[1].State != "Off" || view.Outputs[0].State != "On" || view.Outputs[1].State != "Off" {
 		t.Fatalf("incorrect channel states: %+v", view)
 	}
-	if view.Inputs[0].Notes != "Physical switch note" {
-		t.Fatal("note missing from its physical input")
+	if view.Inputs[0].Input.RelayKey != "switch:3" || view.Inputs[0].Input.ModeTone != "violet" || view.Inputs[0].Input.Changed || view.Inputs[0].Notes != "Physical switch note" {
+		t.Fatalf("mapping or detached state: %+v", view.Inputs[0])
 	}
-	if !slices.Contains(view.Outputs[0].Values, Metric{"Temperature", "Not reported"}) {
-		t.Fatalf("null temperature: %+v", view.Outputs[0].Values)
+	ssidReported := false
+	for _, metric := range view.Network {
+		ssidReported = ssidReported || (metric.Label == "Network" && metric.Value == "home_IoT")
 	}
-	summary := map[string]string{}
-	for _, metric := range view.Summary {
-		summary[metric.Label] = metric.Value
-	}
-	if summary["Wi-Fi signal"] != "0" || summary["Uptime"] != "0s" {
-		t.Fatalf("zero reading lost: %+v", summary)
+	if view.Outputs[0].Values[0].Value != "Not reported" || view.Summary[0].Value != "0" || view.Summary[1].Value != "0s" || !ssidReported {
+		t.Fatalf("null/zero/identity changed: %+v", view)
 	}
 
 	for _, test := range []struct {
-		name      string
-		reachable bool
-		statusOK  bool
+		name                      string
+		reachable, status, config bool
+		state, configuration      string
 	}{
-		{"offline with a saved status", false, true},
-		{"reachable but status failed", true, false},
+		{"online", true, true, true, "On", "Matches"},
+		{"offline", false, false, false, "Unavailable", "Matches"},
+		{"status failed", true, false, true, "Unavailable", "Matches"},
+		{"config failed", true, true, false, "On", "Matches"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			reading := device
-			reading.Reachable, reading.StatusAvailable = test.reachable, test.statusOK
-			result := detailDevice(reading, device.Config, domain.ConfigurationComparison{}, nil)
-			output := result.Outputs[0]
-			if output.State != "Unavailable" || output.StateTone != "muted" || !slices.Contains(output.Values, Metric{"Temperature", "Unavailable"}) {
-				t.Fatalf("cached status presented as current: %+v", output)
+			record.Set("reachable", test.reachable)
+			record.Set("status_available", test.status)
+			record.Set("config_available", test.config)
+			result := detailDevice(domainRecord(record), baseline, domain.ConfigurationComparison{}, nil)
+			if result.Outputs[0].State != test.state || result.Table.Configuration != test.configuration {
+				t.Fatalf("failures conflated: %+v", result)
 			}
-			for _, metric := range result.Summary {
-				if metric.Label == "Wi-Fi signal" && metric.Value != "Unavailable" {
-					t.Fatalf("cached signal presented as current: %+v", metric)
-				}
+			if !test.status && (result.Outputs[0].StateTone != "muted" || result.Outputs[0].Values[0].Value != "Unavailable" || result.Summary[0].Tone != "muted") {
+				t.Fatalf("cached status presented as current: %+v", result)
+			}
+			if !test.config && result.Table.ConfigurationTone != "muted" {
+				t.Fatal("cached comparison presented as current")
 			}
 		})
 	}
@@ -119,8 +117,8 @@ func TestDeviceDetailRendersFailureAndEmptyStates(t *testing.T) {
 			if response.Code != 200 || !strings.Contains(body, test.want) {
 				t.Fatalf("render failed: %d %s", response.Code, body)
 			}
-			if test.name == "ordinary" && !strings.Contains(body, `id="note-input:0"`) {
-				t.Fatal("input note editor target missing")
+			if test.name == "ordinary" && (!strings.Contains(body, `id="note-input:0"`) || !strings.Contains(body, `id="note-switch:0"`) || !strings.Contains(body, `name="csrf"`)) {
+				t.Fatal("notes deep links or CSRF missing")
 			}
 		})
 	}
@@ -130,7 +128,7 @@ func TestDeviceDetailRendersSavedSettingsWithoutMutingLiveChannels(t *testing.T)
 	s, id := refreshTestServer(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(404) })
 	record, _ := s.record(id)
 	record.Set("status", map[string]any{
-		"switch:0":      map[string]any{"output": true},
+		"switch:0":      map[string]any{"output": false},
 		"temperature:0": map[string]any{"tC": 0},
 	})
 	record.Set("config", map[string]any{
@@ -164,18 +162,21 @@ func TestDeviceDetailRendersSavedSettingsWithoutMutingLiveChannels(t *testing.T)
 				t.Fatal("configuration availability warning did not follow the latest read")
 			}
 			for _, channel := range []struct{ key, reading, setting, note string }{
-				{"switch:0", "On", "After power loss Off", "Add note"},
+				{"switch:0", "Off", "After power loss Off", "Add note"},
 				{"temperature:0", "0 °C", "Enabled No", "Edit note"},
 			} {
 				card := renderedChannelArticle(body, channel.key)
 				if card == "" || !strings.Contains(renderedText(card), channel.reading) || strings.Contains(card, "Unavailable") || !strings.Contains(renderedText(card), channel.setting) {
 					t.Fatalf("%s lost its current reading or preserved setting: %s", channel.key, card)
 				}
+				if strings.Contains(card, "detail-saved-settings") == test.configAvailable {
+					t.Fatalf("%s settings freshness differs from the configuration read", channel.key)
+				}
 				_, noteLink, _ := strings.Cut(card, `href="#note-`)
 				href, _, _ := strings.Cut(noteLink, `"`)
 				href = "#note-" + href
 				anchor, err := url.PathUnescape(href)
-				if err != nil || anchor != "#note-"+channel.key || !strings.Contains(noteLink, channel.note) || renderedAttribute(body, "textarea", "note-"+channel.key, "name") != "notes" {
+				if err != nil || anchor != "#note-"+channel.key || !strings.Contains(noteLink, channel.note) || !strings.Contains(body, `id="note-`+channel.key+`"`) {
 					t.Fatalf("%s note link lost its editor or saved-note state: %s", channel.key, noteLink)
 				}
 			}
@@ -188,48 +189,60 @@ func renderedChannelArticle(markup, key string) string {
 	if err != nil {
 		return ""
 	}
-	for node := range document.Descendants() {
-		if node.Type != html.TextNode || strings.TrimSpace(node.Data) != key {
-			continue
+	var find func(*html.Node, *html.Node) *html.Node
+	find = func(node, article *html.Node) *html.Node {
+		if node.Type == html.ElementNode && node.Data == "article" {
+			article = node
 		}
-		for parent := range node.Ancestors() {
-			if parent.Type == html.ElementNode && parent.Data == "article" {
-				var result strings.Builder
-				if html.Render(&result, parent) == nil {
-					return result.String()
-				}
+		if node.Type == html.ElementNode && node.Data == "p" {
+			text := node.FirstChild
+			if text != nil && text.Type == html.TextNode && strings.TrimSpace(text.Data) == key {
+				return article
 			}
+		}
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			if found := find(child, article); found != nil {
+				return found
+			}
+		}
+		return nil
+	}
+	if article := find(document, nil); article != nil {
+		var result strings.Builder
+		if html.Render(&result, article) == nil {
+			return result.String()
 		}
 	}
 	return ""
 }
 
 func TestDeviceDetailReportedFaults(t *testing.T) {
-	device := domain.Device{Reachable: true, StatusAvailable: true,
-		Status: map[string]any{"switch:0": map[string]any{"output": false, "errors": []any{"overtemp"}}}}
-	view := detailDevice(device, nil, domain.ConfigurationComparison{}, nil)
+	s, id := refreshTestServer(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(404) })
+	record, _ := s.record(id)
+	record.Set("status", map[string]any{"switch:0": map[string]any{"output": false, "errors": []any{"overtemp"}}})
+	view := detailDevice(domainRecord(record), nil, domain.ConfigurationComparison{}, nil)
 	if len(view.Faults) != 1 || !strings.Contains(view.Faults[0], "overtemp") {
 		t.Fatalf("fault lost: %+v", view)
 	}
-	device.StatusAvailable = false
-	if view = detailDevice(device, nil, domain.ConfigurationComparison{}, nil); len(view.Faults) != 0 {
+	record.Set("status_available", false)
+	if view = detailDevice(domainRecord(record), nil, domain.ConfigurationComparison{}, nil); len(view.Faults) != 0 {
 		t.Fatalf("cached fault presented as current: %+v", view)
 	}
 }
 
 func TestDeviceDetailKeepsSettingsWithTheirOwners(t *testing.T) {
-	device := domain.Device{Reachable: true, StatusAvailable: true, ConfigAvailable: true,
-		Config: map[string]any{
-			"input:9":  map[string]any{"type": "button", "enable": false, "invert": true},
-			"switch:0": map[string]any{"input_id": 9.0, "in_mode": "detached", "in_locked": true, "initial_state": "restore_last"},
-			"switch:1": map[string]any{"in_mode": "follow", "in_locked": true, "initial_state": "off"},
-		},
-		Status: map[string]any{
-			"switch:0": map[string]any{"output": true, "tC": 18.0, "temperature": map[string]any{"tC": 22.0}},
-			"switch:1": map[string]any{"output": false, "tC": 0.0},
-		},
-	}
-	view := detailDevice(device, nil, domain.ConfigurationComparison{}, nil)
+	s, id := refreshTestServer(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(404) })
+	record, _ := s.record(id)
+	record.Set("config", map[string]any{
+		"input:9":  map[string]any{"type": "button", "enable": false, "invert": true},
+		"switch:0": map[string]any{"input_id": 9, "in_mode": "detached", "in_locked": true, "initial_state": "restore_last"},
+		"switch:1": map[string]any{"in_mode": "follow", "in_locked": true, "initial_state": "off"},
+	})
+	record.Set("status", map[string]any{
+		"switch:0": map[string]any{"output": true, "tC": 18, "temperature": map[string]any{"tC": 22}},
+		"switch:1": map[string]any{"output": false, "tC": 0},
+	})
+	view := detailDevice(domainRecord(record), nil, domain.ConfigurationComparison{}, nil)
 	find := func(metrics []Metric, label string) (string, bool) {
 		for _, metric := range metrics {
 			if metric.Label == label {
@@ -239,7 +252,7 @@ func TestDeviceDetailKeepsSettingsWithTheirOwners(t *testing.T) {
 		return "", false
 	}
 	input := view.Inputs[0].Input
-	if input.Mode != "Detached" {
+	if input.RelayKey != "switch:0" || input.Mode != "Detached" {
 		t.Fatalf("input lost mapped relay behavior: %+v", input)
 	}
 	if locked, _ := find(input.Values, "Locked"); locked != "Yes" {
@@ -262,42 +275,40 @@ func TestDeviceDetailKeepsSettingsWithTheirOwners(t *testing.T) {
 			t.Fatalf("unmapped relay setting lost: %s", label)
 		}
 	}
+	if _, exists := find(view.Table.Inputs[0].Values, "After power loss"); !exists {
+		t.Fatal("detail filtering modified the inventory presenter")
+	}
 	if len(view.Outputs[0].Values) != 1 || view.Outputs[0].Values[0].Value != "22 °C" || view.Outputs[1].Values[0].Value != "0 °C" {
 		t.Fatalf("temperature aliases duplicated or zero reading lost: %+v", view.Outputs)
 	}
 }
 
 func TestDeviceDetailShowsDistinctLastSeenTime(t *testing.T) {
-	templates, err := parseTemplates()
-	if err != nil {
-		t.Fatal(err)
-	}
-	checked := time.Date(2026, 10, 2, 17, 0, 0, 500_000_000, time.UTC)
+	s, id := refreshTestServer(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(404) })
+	record, _ := s.record(id)
+	record.Set("last_checked", "2026-10-02 17:00:00.500Z")
 	for _, test := range []struct {
-		name string
-		seen time.Time
-		show bool
+		name, lastSeen string
+		wantSeen       bool
 	}{
-		{"same displayed time", checked.Add(-100 * time.Millisecond), false},
-		{"older successful contact", checked.Add(-24 * time.Hour), true},
-		{"never seen", time.Time{}, false},
+		{"same displayed time", "2026-10-02 17:00:00.400Z", false},
+		{"older successful contact", "2026-10-01 17:00:00.000Z", true},
+		{"never seen", "", false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			device := domain.Device{LastChecked: checked, LastSeen: test.seen}
-			page := DevicePage{Detail: detailDevice(device, nil, domain.ConfigurationComparison{}, nil)}
-			var body bytes.Buffer
-			if err := templates.ExecuteTemplate(&body, "detail-connection", page); err != nil {
-				t.Fatal(err)
-			}
-			if strings.Contains(renderedText(body.String()), "Last seen") != test.show {
-				t.Fatalf("incorrect last contact visibility: %s", renderedText(body.String()))
-			}
-			if test.show {
-				stamp := renderedAttribute(body.String(), "time", "", "datetime")
-				got, err := time.Parse(time.RFC3339Nano, stamp)
-				if err != nil || !got.Equal(test.seen) {
-					t.Fatalf("last contact = %q, want %v", stamp, test.seen)
+			record.Set("last_seen", test.lastSeen)
+			view := detailDevice(domainRecord(record), nil, domain.ConfigurationComparison{}, nil)
+			found := false
+			for _, metric := range view.Network {
+				if metric.Label == "Last seen" {
+					found = true
+					if metric.Value != formatStoredTime(test.lastSeen) {
+						t.Fatal("last-seen value changed")
+					}
 				}
+			}
+			if found != test.wantSeen {
+				t.Fatalf("last-seen visibility: got %v, want %v", found, test.wantSeen)
 			}
 		})
 	}
@@ -328,26 +339,20 @@ func TestSelectedDeviceRefreshPreservesHistoryAndIdentity(t *testing.T) {
 					w.WriteHeader(404)
 				}
 			})
-			before, err := s.store.Device(id)
-			if err != nil {
-				t.Fatal(err)
-			}
+			before, _ := s.record(id)
+			baselineID := before.GetString("baseline")
+			config := before.GetString("config")
+			captured := before.GetString("last_captured")
 			event, response := detailEvent(s, id, "POST", "/refresh", nil)
 			if err := s.refreshDevice(event); err != nil {
 				t.Fatal(err)
 			}
-			after, err := s.store.Device(id)
-			if err != nil {
-				t.Fatal(err)
-			}
-			snapshots, err := s.store.Snapshots(id)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if after.BaselineID != before.BaselineID || len(snapshots) != 1 || snapshots[0].ID != before.BaselineID || !reflect.DeepEqual(after.Config, before.Config) || !after.LastCaptured.Equal(before.LastCaptured) {
+			after, _ := s.record(id)
+			snapshots, _ := s.store.Snapshots(id)
+			if after.GetString("baseline") != baselineID || len(snapshots) != 1 || snapshots[0].ID != baselineID || after.GetString("config") != config || after.GetString("last_captured") != captured {
 				t.Fatal("refresh changed configuration, baseline or snapshots")
 			}
-			if after.MAC != "AABBCCDDEEFF" {
+			if after.GetString("mac") != "AABBCCDDEEFF" {
 				t.Fatal("identity mismatch rebound device")
 			}
 			notice := map[string]string{"success": "Status refreshed.", "status-failed": "Device reached, but status could not be read.", "identity-mismatch": "Refresh failed. Check device access."}[mode]
@@ -355,14 +360,13 @@ func TestSelectedDeviceRefreshPreservesHistoryAndIdentity(t *testing.T) {
 			if err != nil || response.Code != http.StatusSeeOther || location.Path != "/devices/"+id || location.Query().Get("notice") != notice {
 				t.Fatalf("unexpected refresh response: status=%d location=%v err=%v", response.Code, location, err)
 			}
-			output, _ := after.Status["switch:0"].(map[string]any)
-			if mode == "success" && (!after.Reachable || !after.StatusAvailable || output["output"] != true) {
+			if mode == "success" && (!after.GetBool("reachable") || !after.GetBool("status_available") || !objectField(after, "status")["switch:0"].(map[string]any)["output"].(bool)) {
 				t.Fatal("status was not updated")
 			}
-			if mode == "status-failed" && (!after.Reachable || after.StatusAvailable) {
+			if mode == "status-failed" && (!after.GetBool("reachable") || after.GetBool("status_available")) {
 				t.Fatal("read failure mistaken for offline device")
 			}
-			if mode == "identity-mismatch" && after.Reachable {
+			if mode == "identity-mismatch" && after.GetBool("reachable") {
 				t.Fatal("identity mismatch accepted as current status")
 			}
 		})

@@ -5,14 +5,11 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"slices"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"golang.org/x/net/html"
 
 	"ganigeorgiev.com/pocketbase/pocketbase"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -150,7 +147,7 @@ func TestManualRefreshWaitsForSettingsAndReturnsUpdatedTable(t *testing.T) {
 		t.Fatal("manual table response did not finish")
 	}
 	body := response.Body.String()
-	if response.Code != 200 || !strings.Contains(renderedText(body), "Detached") || !strings.Contains(body, "Settings last read") || strings.Contains(body, "Settings unavailable") {
+	if response.Code != 200 || !strings.Contains(renderedText(body), "Detached") || !strings.Contains(body, "Settings last read ·") || strings.Contains(body, "Settings unavailable") || strings.Contains(body, "Cached ·") {
 		t.Fatalf("manual refresh returned stale or misleading table: %s", body)
 	}
 }
@@ -220,64 +217,8 @@ func TestAutomaticRefreshWaitsForCompletedResultsAndSharesThePass(t *testing.T) 
 	if err := <-result; err != nil {
 		t.Fatal(err)
 	}
-	currentOn := slices.Contains(strings.Fields(renderedText(response.Body.String())), "On")
+	currentOn := regexp.MustCompile(`class="[^"]*\btext-success\b[^"]*"[^>]*>\s*On(?:\s|<)`).MatchString(response.Body.String())
 	if requests.Load() != 1 || !currentOn || response.Header().Get("HX-Replace-Url") != "/?group=room" {
 		t.Fatal("automatic refresh duplicated the scan, lost filters, or returned old values")
-	}
-}
-
-type discoveryProgressDevices struct {
-	Devices
-	state domain.Discovery
-}
-
-func (d discoveryProgressDevices) Discovery() domain.Discovery { return d.state }
-
-func TestDiscoveryCompletionRefreshesInventoryOnce(t *testing.T) {
-	templates, err := parseTemplates()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := &Server{templates: templates}
-	query := url.Values{}
-	for _, step := range []struct {
-		running   bool
-		wantEvent string
-	}{
-		{true, ""}, {false, "discovery-complete"}, {false, ""},
-	} {
-		s.devices = discoveryProgressDevices{state: domain.Discovery{Running: step.running}}
-		rec := httptest.NewRecorder()
-		event := &core.RequestEvent{Event: router.Event{
-			Request: httptest.NewRequest(http.MethodGet, "/discovery/progress?"+query.Encode(), nil), Response: rec,
-		}}
-		if err := s.progress(event); err != nil {
-			t.Fatal(err)
-		}
-		if got := rec.Header().Get("HX-Trigger"); got != step.wantEvent {
-			t.Fatalf("poll running=%t with %v triggered %q, want %q", step.running, query, got, step.wantEvent)
-		}
-		// The next poll sends the inputs included in this progress response.
-		query = url.Values{}
-		document, err := html.Parse(rec.Body)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for node := range document.Descendants() {
-			if node.Type == html.ElementNode && node.Data == "input" {
-				var name, value string
-				for _, attr := range node.Attr {
-					switch attr.Key {
-					case "name":
-						name = attr.Val
-					case "value":
-						value = attr.Val
-					}
-				}
-				if name != "" {
-					query.Add(name, value)
-				}
-			}
-		}
 	}
 }
