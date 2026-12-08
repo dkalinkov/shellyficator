@@ -86,7 +86,7 @@ func TestFirmwareWorkflowVerifiesActualVersionAndPreservesBaseline(t *testing.T)
 		{"success", "succeeded", 1, 2}, {"lost response", "succeeded", 1, 2},
 		{"staged", "succeeded", 1, 2},
 		{"unchanged", "failed", 1, 1}, {"rejected", "failed", 1, 1},
-		{"offer changed", "failed", 0, 0}, {"capture failed", "failed", 0, 0},
+		{"offer changed", "not_started", 0, 0}, {"capture failed", "not_started", 0, 0},
 		{"after capture failed", "warning", 1, 1},
 	} {
 		t.Run(test.mode, func(t *testing.T) {
@@ -238,8 +238,8 @@ func TestFirmwareResultRecoversAfterProgressStorageReturns(t *testing.T) {
 		phase, result string
 		writes        int32
 	}{
-		{"capturing", "failed", 0},
-		{"starting", "failed", 0},
+		{"capturing", "not_started", 0},
+		{"starting", "not_started", 0},
 		{"succeeded", "succeeded", 1},
 	} {
 		t.Run(test.phase, func(t *testing.T) {
@@ -285,7 +285,7 @@ func TestFirmwareShutdownAndRecoveryNeverRepeatTheCommand(t *testing.T) {
 	if err != nil || device.FirmwareUpdate == nil || device.FirmwareUpdate.Phase != "unconfirmed" || writes.Load() != 1 {
 		t.Fatalf("shutdown lost uncertainty: %+v writes=%d", device.FirmwareUpdate, writes.Load())
 	}
-	for phase, want := range map[string]string{"queued": "failed", "verifying": "unconfirmed"} {
+	for phase, want := range map[string]string{"queued": "not_started", "verifying": "unconfirmed"} {
 		repo.mu.Lock()
 		u := *device.FirmwareUpdate
 		u.ID = phase
