@@ -115,6 +115,8 @@ func firmwareView(device domain.Device) FirmwareView {
 			view.Label, view.Tone = "Updating · verifying", "blue"
 		case "succeeded":
 			view.Label, view.Tone, view.Icon = "Updated", "ok", "check-circle"
+		case "not_started":
+			view.Label, view.Tone, view.Icon = "Update not started", "muted", "update"
 		case "failed":
 			view.Label, view.Tone, view.Icon = "Update failed", "error", "warning"
 		case "unconfirmed":

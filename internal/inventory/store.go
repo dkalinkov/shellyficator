@@ -27,7 +27,12 @@ func deviceFromRecord(record *core.Record) domain.Device {
 	_ = json.Unmarshal([]byte(record.GetString("firmware_check")), &firmwareCheck)
 	var firmwareUpdate *domain.FirmwareUpdate
 	_ = json.Unmarshal([]byte(record.GetString("firmware_update")), &firmwareUpdate)
-	return domain.Device{
+	// Older releases used "failed" for attempts stopped before dispatch.
+	if firmwareUpdate != nil && firmwareUpdate.Phase == "failed" &&
+		(strings.HasSuffix(firmwareUpdate.Message, "No update command was sent.") || strings.HasPrefix(firmwareUpdate.Message, "Not started:")) {
+		firmwareUpdate.Phase = "not_started"
+	}
+	device := domain.Device{
 		ID: record.Id, DeviceID: record.GetString("device_id"), MAC: record.GetString("mac"),
 		Name: record.GetString("name"), Model: record.GetString("model"),
 		Generation: record.GetInt("generation"), Firmware: record.GetString("firmware"),
@@ -41,6 +46,8 @@ func deviceFromRecord(record *core.Record) domain.Device {
 		FirmwareCheck:  firmwareCheck,
 		FirmwareUpdate: firmwareUpdate,
 	}
+	device.ReconcileFirmwareResult()
+	return device
 }
 
 // writeDeviceState leaves local metadata and baseline selection untouched.

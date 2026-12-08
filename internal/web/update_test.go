@@ -74,6 +74,7 @@ func TestFirmwareResultPresentation(t *testing.T) {
 		{"capturing", "Capturing settings", "blue", true},
 		{"verifying", "Updating · verifying", "blue", true},
 		{"succeeded", "Updated", "ok", false},
+		{"not_started", "Update not started", "muted", false},
 		{"failed", "Update failed", "error", false},
 		{"unconfirmed", "Update not verified", "warning", false},
 		{"warning", "Updated · capture unavailable", "warning", false},

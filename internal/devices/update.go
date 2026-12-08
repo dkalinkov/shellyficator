@@ -30,7 +30,7 @@ func (s *Service) recoverFirmwareUpdates() {
 		}
 		u := *device.FirmwareUpdate
 		if u.Phase == "queued" || u.Phase == "capturing" {
-			u.Phase, u.Message = "failed", "Not started: the app stopped before the update command was sent."
+			u.Phase, u.Message = "not_started", "Not started: the app stopped before the update command was sent."
 		} else {
 			u.Phase, u.Message = "unconfirmed", "The app restarted before verification finished. Check the installed version before retrying."
 		}
@@ -96,7 +96,7 @@ func (s *Service) StartFirmwareUpdates(caller context.Context, selections []doma
 		for _, selection := range queue {
 			u := updates[selection.DeviceID]
 			if s.ctx.Err() != nil {
-				s.finishFirmware(selection.DeviceID, &u, "failed", "Not started: the app stopped before this device's turn.")
+				s.finishFirmware(selection.DeviceID, &u, "not_started", "Not started: the app stopped before this device's turn.")
 				continue
 			}
 			s.runFirmwareUpdate(selection, u)
@@ -176,12 +176,12 @@ func (s *Service) runFirmwareUpdate(selection domain.FirmwareSelection, u domain
 	ctx, cancel := context.WithTimeout(s.ctx, 12*time.Minute)
 	defer cancel()
 	if err := s.publishFirmware(id, &u, "capturing", "Checking the offered release and capturing current settings."); err != nil {
-		s.finishFirmware(id, &u, "failed", "Could not save update progress. No update command was sent.")
+		s.finishFirmware(id, &u, "not_started", "Could not save update progress. No update command was sent.")
 		return
 	}
 	device, err := s.savedDevice(id)
 	if err != nil {
-		s.finishFirmware(id, &u, "failed", "Could not load the saved device. No update command was sent.")
+		s.finishFirmware(id, &u, "not_started", "Could not load the saved device. No update command was sent.")
 		return
 	}
 	checkCtx, stopCheck := context.WithTimeout(ctx, 40*time.Second)
@@ -189,7 +189,7 @@ func (s *Service) runFirmwareUpdate(selection domain.FirmwareSelection, u domain
 	stopCheck()
 	if err == nil {
 		if saveErr := s.saveFirmwareReading(device, checked, false); saveErr != nil {
-			s.finishFirmware(id, &u, "failed", "Could not save the fresh firmware check. No update command was sent.")
+			s.finishFirmware(id, &u, "not_started", "Could not save the fresh firmware check. No update command was sent.")
 			return
 		}
 	}
@@ -198,34 +198,34 @@ func (s *Service) runFirmwareUpdate(selection domain.FirmwareSelection, u domain
 		if checked.FirmwareCheck != nil && checked.FirmwareCheck.Problem != "" {
 			message = checked.FirmwareCheck.Problem + " No update command was sent."
 		}
-		s.finishFirmware(id, &u, "failed", message)
+		s.finishFirmware(id, &u, "not_started", message)
 		return
 	}
 	release, _ := checked.FirmwareCheck.Available[selection.Stage].(map[string]any)
 	version, _ := release["version"].(string)
 	if strings.TrimSpace(version) != selection.TargetVersion || checked.Identity.Version != selection.FromVersion {
-		s.finishFirmware(id, &u, "failed", "The installed or offered version changed. Review the versions and confirm again. No update command was sent.")
+		s.finishFirmware(id, &u, "not_started", "The installed or offered version changed. Review the versions and confirm again. No update command was sent.")
 		return
 	}
 	readCtx, stopRead := context.WithTimeout(ctx, 20*time.Second)
 	before, err := s.client.Read(readCtx, device.Address, device.MAC, true)
 	stopRead()
 	if err != nil || before.Config == nil || before.Status == nil || before.Identity.Version != selection.FromVersion {
-		s.finishFirmware(id, &u, "failed", "Current settings and status could not be captured. No update command was sent.")
+		s.finishFirmware(id, &u, "not_started", "Current settings and status could not be captured. No update command was sent.")
 		return
 	}
 	before.FirmwareCheck = checked.FirmwareCheck
 	before.CaptureReason = "Before firmware update to " + selection.TargetVersion
 	if err := s.saveFirmwareReading(device, before, true); err != nil {
-		s.finishFirmware(id, &u, "failed", "Could not save the configuration capture. No update command was sent.")
+		s.finishFirmware(id, &u, "not_started", "Could not save the configuration capture. No update command was sent.")
 		return
 	}
 	if ctx.Err() != nil {
-		s.finishFirmware(id, &u, "failed", "Not started: the app stopped before the update command was sent.")
+		s.finishFirmware(id, &u, "not_started", "Not started: the app stopped before the update command was sent.")
 		return
 	}
 	if err := s.publishFirmware(id, &u, "starting", "Settings captured. Sending the firmware update request."); err != nil {
-		s.finishFirmware(id, &u, "failed", "Could not save update progress. No update command was sent.")
+		s.finishFirmware(id, &u, "not_started", "Could not save update progress. No update command was sent.")
 		return
 	}
 	writeCtx, stopWrite := context.WithTimeout(ctx, 40*time.Second)
@@ -278,7 +278,7 @@ func (s *Service) verifyFirmware(ctx context.Context, device domain.Device, befo
 				return
 			}
 			now := time.Now()
-			if reading.FirmwareStepPending(u.Stage, u.TargetVersion) {
+			if domain.FirmwareStepPending(reading.Status, u.Stage, u.TargetVersion) {
 				targetSince, oldAfterRestart = time.Time{}, time.Time{}
 				message := "The device reports a staged update. Waiting for the remaining step before verifying the version."
 				if u.Message != message {

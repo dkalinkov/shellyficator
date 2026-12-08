@@ -17,6 +17,10 @@ The installed version must match your selection. Shellyficator verifies the
 version even if the command response is lost. A failed post-update capture is
 reported separately from the installation result.
 
+**Update not started** means the app stopped before sending an install command.
+A later status report or update check clears this result when the device has
+moved to another version or no longer offers the selected release.
+
 If the app restarts after the command may have been sent, the result is
 unconfirmed. Refresh the device before retrying. A successful status read
 clears a failed or unconfirmed result when the device reports the requested
