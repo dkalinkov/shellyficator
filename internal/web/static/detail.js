@@ -1,8 +1,9 @@
-function revealChannelNote() {
+function revealDetailField() {
   let id;
   try { id = decodeURIComponent(window.location.hash.slice(1)); } catch { return; }
   const field = document.getElementById(id);
-  const editor = field?.closest('.detail-note-editor');
+  if (!field?.matches('textarea, input')) return;
+  const editor = field.closest('details');
   if (!editor) return;
   editor.open = true;
   requestAnimationFrame(() => {
@@ -10,8 +11,8 @@ function revealChannelNote() {
     field.focus({preventScroll: true});
   });
 }
-window.addEventListener('hashchange', revealChannelNote);
-revealChannelNote();
+window.addEventListener('hashchange', revealDetailField);
+revealDetailField();
 
 const sectionNav = document.querySelector('.detail-nav');
 const sectionLinks = [...sectionNav.querySelectorAll('a')];
@@ -66,6 +67,11 @@ window.addEventListener('scroll', scheduleSectionUpdate, {passive: true});
 window.addEventListener('resize', scheduleSectionUpdate);
 window.addEventListener('hashchange', scheduleSectionUpdate);
 document.addEventListener('htmx:afterSettle', scheduleSectionUpdate);
+document.addEventListener('htmx:oobBeforeSwap', event => {
+  if (event.detail.target.id !== 'detail-history' || !document.getElementById('earlier-captures')?.open) return;
+  const incoming = event.detail.fragment.querySelector('#earlier-captures');
+  if (incoming) incoming.open = true;
+});
 if ('ResizeObserver' in window) new ResizeObserver(scheduleSectionUpdate).observe(document.getElementById('main'));
 scheduleSectionUpdate();
 

@@ -45,6 +45,7 @@ function initializeLabelPickers(container) {
     const chips = root.querySelector('[data-tag-chips]');
     const searchToggle = root.querySelector('[data-tag-search-toggle]');
     const status = root.querySelector('[data-picker-status]');
+    const tagError = root.querySelector('#device-tags-error');
     let known = [...root.querySelectorAll('[data-picker-source] option')].map(option => option.textContent);
     let selected = [];
     let choices = [];
@@ -88,7 +89,7 @@ function initializeLabelPickers(container) {
       if (searchToggle.getAttribute('aria-expanded') === 'false') showTagSearch(true);
       else {
         input.value = '';
-        input.setCustomValidity('');
+        tagError.textContent = '';
         showTagSearch(false);
       }
     });
@@ -172,7 +173,7 @@ function initializeLabelPickers(container) {
 
     function removeTag(value) {
       selected = selected.filter(tag => tag !== value);
-      input.setCustomValidity('');
+      tagError.textContent = '';
       renderTags();
       status.textContent = 'Removed tag ' + value;
     }
@@ -188,10 +189,7 @@ function initializeLabelPickers(container) {
         checkbox.value = value;
         checkbox.addEventListener('change', () => {
           if (checkbox.checked) {
-            if (!addTags([value], checkbox)) {
-              checkbox.checked = false;
-              checkbox.setCustomValidity('');
-            }
+            if (!addTags([value], checkbox)) checkbox.checked = false;
           } else {
             removeTag(value);
           }
@@ -239,13 +237,15 @@ function initializeLabelPickers(container) {
         if (value && !next.some(tag => tag.toLowerCase() === value.toLowerCase())) next.push(value);
       }
       if ([...next.join(', ')].length > 500) {
-        validityTarget.setCustomValidity('Tags can contain at most 500 characters in total.');
-        validityTarget.reportValidity();
+        const disclosure = root.closest('details');
+        if (disclosure) disclosure.open = true;
+        tagError.textContent = 'Tags can contain at most 500 characters in total.';
+        validityTarget.focus();
         return false;
       }
       selected = next;
       for (const value of selected) if (!known.includes(value)) known.push(value);
-      input.setCustomValidity('');
+      tagError.textContent = '';
       renderTags();
       status.textContent = 'Selected tags: ' + selected.join(', ');
       return true;
@@ -277,7 +277,7 @@ function initializeLabelPickers(container) {
     });
     input.addEventListener('click', () => { if (menu.hidden) open(true); });
     input.addEventListener('input', event => {
-      input.setCustomValidity('');
+      if (tagError) tagError.textContent = '';
       if (clear && !multiple) clear.hidden = !input.value;
       if (!multiple) colorLabel(field, input.value);
       if (multiple && !event.isComposing && input.value.includes(',')) {
@@ -324,7 +324,7 @@ function initializeLabelPickers(container) {
       });
     }
     root.addEventListener('focusout', event => {
-      if (!(dialog || root).contains(event.relatedTarget)) close();
+      if (!dialog && !root.contains(event.relatedTarget)) close();
     });
     root.addEventListener('keydown', event => { if (event.key === 'Tab') close(); });
     labelPickers.set(root, {
@@ -510,7 +510,7 @@ function initializeTagFilter() {
   clearAll.addEventListener('click', () => { clearSelection(); search.focus({preventScroll: true}); });
   root.querySelector('[data-filter-done]').addEventListener('click', () => close(true));
   root.addEventListener('focusout', event => {
-    if (root.contains(event.relatedTarget)) return;
+    if (menu.matches(':modal') || root.contains(event.relatedTarget)) return;
     // Option updates can briefly remove the focused checkbox before restoring it.
     setTimeout(() => { if (!root.contains(document.activeElement)) close(); }, 0);
   });

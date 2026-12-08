@@ -24,6 +24,7 @@
       tabindex="0"
     >
       <table
+        role="table"
         class="input-list table table-xs table-fixed min-w-[1060px] pointer-coarse:min-w-[1080px]"
       >
         <caption class="sr-only">Inputs for {{ .Name }}</caption>
@@ -35,17 +36,17 @@
           <col />
           <col class="w-20 pointer-coarse:w-25" />
         </colgroup>
-        <thead class="input-list-heading">
-          <tr>
-            <th scope="col">Input / type</th>
-            <th scope="col">Mode</th>
-            <th scope="col">Physical state</th>
-            <th scope="col">Relay</th>
-            <th scope="col">Settings</th>
-            <th scope="col">Notes</th>
+        <thead role="rowgroup" class="input-list-heading">
+          <tr role="row">
+            <th role="columnheader" scope="col">Input / type</th>
+            <th role="columnheader" scope="col">Mode</th>
+            <th role="columnheader" scope="col">Physical state</th>
+            <th role="columnheader" scope="col">Relay</th>
+            <th role="columnheader" scope="col">Settings</th>
+            <th role="columnheader" scope="col">Notes</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {{ range .Table.Inputs }}{{ template "input-row" . }}{{ end }}
         </tbody>
       </table>
@@ -55,11 +56,12 @@
 
 {{ define "input-row" }}
   <tr
+    role="row"
     class="input-row hover:bg-info/4 focus-within:bg-info/4 *:h-10 *:whitespace-nowrap
     {{ if .Changed }}input-row-changed bg-warning/4{{ end }}"
     aria-label="Input {{ .ID }}"
   >
-    <th scope="row" class="font-normal">
+    <th role="rowheader" scope="row" class="font-normal">
       <a
         class="input-identity group/input flex min-h-7 max-w-60 items-center gap-2
           pointer-coarse:min-h-10"
@@ -76,7 +78,7 @@
         {{ end }}
       </a>
     </th>
-    <td class="input-mode">
+    <td role="cell" class="input-mode">
       <span class="input-field-label" aria-hidden="true">Mode</span>
       <div class="flex min-w-0 items-center gap-1.5">
         <span
@@ -107,13 +109,14 @@
       </div>
     </td>
     <td
+      role="cell"
       class="input-state font-medium tabular-nums {{ toneClass .StateTone }}"
       {{ if .StatusInfo }}data-tooltip="{{ .StatusInfo }}" tabindex="0"{{ end }}
     >
       <span class="input-field-label" aria-hidden="true">Physical state</span>
       {{ .State }}{{ if .StatusInfo }}<span class="sr-only">· {{ .StatusInfo }}</span>{{ end }}
     </td>
-    <td>
+    <td role="cell">
       <span class="input-field-label" aria-hidden="true">
         {{ if .RelayKey }}
           Relay
@@ -141,7 +144,7 @@
         {{ end }}
       </div>
     </td>
-    <td class="input-settings-cell {{ if not .Values }}max-[56rem]:hidden{{ end }}">
+    <td role="cell" class="input-settings-cell {{ if not .Values }}max-[56rem]:hidden{{ end }}">
       {{ if .Values }}
         <dl
           class="input-settings flex items-center gap-3.5 text-[11px]
@@ -158,14 +161,17 @@
         <span class="text-base-content/60">—</span>
       {{ end }}
     </td>
-    <td class="input-notes-cell {{ if not (or .Note .RelayNote) }}max-[56rem]:hidden{{ end }}">
+    <td
+      role="cell"
+      class="input-notes-cell {{ if not (or .Note .RelayNote) }}max-[56rem]:hidden{{ end }}"
+    >
       <div class="input-notes flex items-center gap-1">
         {{ if .Note }}
           <a
             class="input-note-link btn btn-ghost btn-square btn-xs relative text-secondary
               pointer-coarse:size-10"
             href="{{ base }}/devices/{{ .DeviceID }}#note-{{ .Key }}"
-            aria-label="Input {{ .ID }} note"
+            aria-label="Input note for input {{ .ID }}"
             data-tooltip="Input {{ .ID }} note&#10;{{ .Note }}"
           >
             <svg class="icon size-4" aria-hidden="true">
@@ -185,7 +191,7 @@
             class="input-note-link btn btn-ghost btn-square btn-xs relative text-secondary
               pointer-coarse:size-10"
             href="{{ base }}/devices/{{ .DeviceID }}#note-{{ .RelayKey }}"
-            aria-label="Relay {{ .RelayID }} note"
+            aria-label="Relay note for relay {{ .RelayID }}"
             data-tooltip="Relay {{ .RelayID }} note&#10;{{ .RelayNote }}"
           >
             <svg class="icon size-4" aria-hidden="true">

@@ -16,7 +16,7 @@
       >
         {{ template "detail-action-csrf" .CSRF }}
         <button
-          class="btn btn-sm btn-outline max-sm:min-h-11 pointer-coarse:min-h-10"
+          class="btn btn-sm btn-outline max-sm:min-h-11 sm:pointer-coarse:min-h-10"
           type="submit"
         >
           <svg class="icon" aria-hidden="true">
@@ -73,7 +73,7 @@
         {{ template "detail-action-csrf" .CSRF }}
         <button
           type="submit"
-          class="btn btn-sm btn-primary h-auto min-h-9 whitespace-normal max-sm:min-h-11 max-sm:w-full pointer-coarse:min-h-10"
+          class="btn btn-sm btn-primary h-auto min-h-9 whitespace-normal max-sm:min-h-11 max-sm:w-full sm:pointer-coarse:min-h-10"
         >
           {{ if .HasBaseline }}
             Approve current config
@@ -155,8 +155,9 @@
       </ol>
       {{ if gt (len .Snapshots) 3 }}
         {{ $earlier := slice .Snapshots 3 }}
-        <details class="px-4 pb-2">
+        <details id="earlier-captures" class="px-4 pb-2">
           <summary
+            id="earlier-captures-summary"
             class="w-fit cursor-pointer content-center min-h-11 text-sm font-medium text-info"
           >
             Earlier captures ({{ len $earlier }})

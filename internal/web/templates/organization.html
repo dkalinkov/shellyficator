@@ -33,8 +33,7 @@
       />
       <button
         type="button"
-        class="btn btn-ghost btn-square btn-xs shrink-0 text-base-content/60 in-[#organization-dialog]:max-sm:size-11
-          [@media(pointer:coarse)]:size-8"
+        class="btn btn-ghost btn-square btn-xs shrink-0 text-base-content/60 max-sm:size-11 sm:pointer-coarse:size-8"
         aria-label="Clear room"
         data-picker-clear
         hidden
@@ -45,8 +44,7 @@
       </button>
       <button
         type="button"
-        class="btn btn-ghost btn-square btn-xs shrink-0 text-base-content/60 in-[#organization-dialog]:max-sm:size-11
-          [@media(pointer:coarse)]:size-8"
+        class="btn btn-ghost btn-square btn-xs shrink-0 text-base-content/60 max-sm:size-11 sm:pointer-coarse:size-8"
         aria-label="Room suggestions"
         aria-controls="room-suggestions"
         aria-expanded="false"
@@ -79,6 +77,7 @@
   >
     <input
       id="device-tags"
+      aria-describedby="device-tags-error"
       class="min-w-0 grow [@media(pointer:coarse)]:text-base"
       name="tags"
       value="{{ .Device.TagsText }}"
@@ -89,8 +88,7 @@
     />
     <button
       type="button"
-      class="btn btn-ghost btn-square btn-xs shrink-0 text-base-content/60 in-[#organization-dialog]:max-sm:size-11
-          [@media(pointer:coarse)]:size-8"
+      class="btn btn-ghost btn-square btn-xs shrink-0 text-base-content/60 max-sm:size-11 sm:pointer-coarse:size-8"
       aria-label="Tag suggestions"
       aria-controls="tag-suggestions"
       aria-expanded="false"
@@ -116,6 +114,7 @@
   <select data-picker-source hidden disabled>
     {{ range .Tags }}<option>{{ . }}</option>{{ end }}
   </select>
+  <p id="device-tags-error" class="text-sm text-error empty:hidden" role="alert"></p>
   <p class="sr-only" data-picker-status role="status"></p>
 {{ end }}
 
