@@ -702,9 +702,9 @@ form:has([name="inherit"][value="true"]:checked) .inherited-rules { display: blo
 
 /* Use the polled inventory state to reveal discovery or inventory controls. */
 [data-first-discovery] { display: none; }
-#main:has([data-inventory-empty]):not(:has([data-discovery-running])) [data-first-discovery] { display: flex; }
-#main:has([data-inventory-empty]) .discovery-actions,
-#main:has([data-inventory-empty]:not([data-filtered])) #filters { display: none; }
+#main:has([data-inventory-empty]):not(:has([data-discovery-running], [data-discovery-found])) [data-first-discovery] { display: flex; }
+#main:has([data-inventory-empty]):not(:has([data-discovery-found])) .discovery-actions,
+#main:has([data-inventory-empty]:not([data-filtered])):not(:has([data-discovery-found])) #filters { display: none; }
 
 @media (width < 40rem) {
   #filter-tag-suggestions:modal {

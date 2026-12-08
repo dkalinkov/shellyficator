@@ -47,6 +47,7 @@
     <div
       hx-get="{{ base }}/discovery/progress"
       hx-trigger="every 2s"
+      hx-include="this"
       hx-swap="innerHTML"
       aria-live="polite"
     >
@@ -140,6 +141,7 @@
 {{ define "discovery" }}
   {{ if .Discovery.Running }}
     <div data-discovery-running class="mt-3 grid max-w-xl gap-1.5">
+      <input type="hidden" name="was_running" value="1" />
       <div class="flex items-center gap-2 text-sm font-medium">
         {{ if not .Discovery.Total }}
           <span
@@ -172,7 +174,10 @@
       {{ end }}
     </div>
   {{ else if .Discovery.Message }}
-    <p class="mt-3 max-w-xl text-sm leading-relaxed wrap-anywhere text-base-content/75">
+    <p
+      {{ if .Discovery.Found }}data-discovery-found{{ end }}
+      class="mt-3 max-w-xl text-sm leading-relaxed wrap-anywhere text-base-content/75"
+    >
       {{ .Discovery.Message }}
     </p>
   {{ end }}
