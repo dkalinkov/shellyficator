@@ -1,6 +1,6 @@
 # Bump only after publishing the matching image. See docs/wiki/home-assistant.md.
 name: Shellyficator
-version: "0.6.2"
+version: "0.7.0"
 slug: shellyficator
 description: Know what changed on your Shelly devices.
 url: https://github.com/dkalinkov/shellyficator
