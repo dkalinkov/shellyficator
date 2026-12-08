@@ -276,7 +276,8 @@
 }
 
 @media (max-width: 767px) {
-  .project-version { display: none; }
+  .project-header-inner { flex-wrap: wrap; row-gap: 4px; }
+  .project-utilities { margin-inline-start: auto; }
 }
 
 @media (pointer: coarse) {
@@ -384,11 +385,16 @@
   .detail-readings dd { margin-top: 4px; font-size: 1rem; line-height: 1.35; }
 }
 
+@media (width < 400px) {
+  .project-actions > .project-action:only-child { width: 44px; justify-content: center; padding-inline: 0; }
+  .project-actions > .project-action:only-child > span { display: none; }
+}
+
 /* Keep all navigation actions reachable on narrow phones. */
 @media (max-width: 359px) {
-  .project-header-inner { flex-wrap: wrap; row-gap: 4px; }
-  .project-utilities { margin-left: auto; }
-  .project-actions > .project-action:only-child svg { display: none; }
+  .brand-name { font-size: 18px; }
+  .brand-number { width: 36px; }
+  #project-menu-toggle { padding-inline: 4px; }
 }
 
 .login-page {
