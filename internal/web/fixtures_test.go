@@ -1,11 +1,8 @@
 package web
 
 import (
-	"encoding/json"
-
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"shellyficator/internal/devices"
-	"shellyficator/internal/domain"
 	"shellyficator/internal/inventory"
 )
 
@@ -29,31 +26,4 @@ func (s *testServer) channelNotes(id string) map[string]string {
 		panic(err)
 	}
 	return notes
-}
-
-func objectField(record *core.Record, name string) map[string]any {
-	var result map[string]any
-	_ = json.Unmarshal([]byte(record.GetString(name)), &result)
-	return result
-}
-
-// Unsaved record changes model regression fixtures independently of persistence.
-func domainRecord(record *core.Record) domain.Device {
-	var firmwareCheck *domain.FirmwareCheck
-	_ = json.Unmarshal([]byte(record.GetString("firmware_check")), &firmwareCheck)
-	var firmwareUpdate *domain.FirmwareUpdate
-	_ = json.Unmarshal([]byte(record.GetString("firmware_update")), &firmwareUpdate)
-	return domain.Device{
-		ID: record.Id, DeviceID: record.GetString("device_id"), Name: record.GetString("name"),
-		Model: record.GetString("model"), MAC: record.GetString("mac"), Firmware: record.GetString("firmware"),
-		Generation: record.GetInt("generation"), Address: record.GetString("address"), AuthEnabled: record.GetBool("auth_enabled"),
-		Room: record.GetString("room"), Tags: domain.SplitTags(record.GetString("tags")), Notes: record.GetString("notes"),
-		Reachable: record.GetBool("reachable"), StatusAvailable: record.GetBool("status_available"), ConfigAvailable: record.GetBool("config_available"),
-		ConsecutiveFailures: record.GetInt("consecutive_failures"), IdentityMismatch: record.GetBool("identity_mismatch"), Problem: record.GetString("problem"),
-		LastSeen: record.GetDateTime("last_seen").Time(), LastChecked: record.GetDateTime("last_checked").Time(),
-		LastCaptured: record.GetDateTime("last_captured").Time(), LastStatusRead: record.GetDateTime("last_status_read").Time(),
-		Status: objectField(record, "status"), Config: objectField(record, "config"), BaselineID: record.GetString("baseline"),
-		FirmwareCheck:  firmwareCheck,
-		FirmwareUpdate: firmwareUpdate,
-	}
 }
