@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 — 2026-12-08
+
+- Browse and filter the device inventory on phones with a dedicated tag picker,
+  clearer input labels, and easier access to firmware updates.
+- Show newly discovered devices as soon as a scan finishes, preserving active
+  inventory filters.
+- Navigate device details by section, see when status and settings were last
+  read, and review configuration captures in a compact timeline.
+- Improve mobile layouts for sign-in, first-run setup, room and tag editing,
+  watch preferences, and firmware update progress.
+
 ## 0.6.2 — 2026-12-07
 
 - Clear failed or unverified firmware update badges when a refresh confirms
