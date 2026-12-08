@@ -1,11 +1,11 @@
 {{ define "detail-heading" }}
   <header
     id="device-heading"
-    class="mt-5 mb-6 grid items-start gap-4 min-[801px]:grid-cols-[minmax(0,1fr)_280px]
+    class="mt-1 mb-4 grid items-start gap-4 sm:mt-5 sm:mb-6 min-[801px]:grid-cols-[minmax(0,1fr)_280px]
       min-[1101px]:grid-cols-[minmax(0,1fr)_320px] min-[1101px]:gap-6"
   >
-    <div class="grid min-w-0 gap-3">
-      <div class="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+    <div class="detail-heading-content grid min-w-0 gap-3">
+      <div class="detail-heading-name flex flex-wrap items-baseline gap-x-4 gap-y-2">
         <h1
           class="min-w-0 max-w-full text-2xl leading-tight font-semibold tracking-tight
             wrap-anywhere xl:text-3xl"
@@ -13,8 +13,8 @@
           {{ .Name }}
         </h1>
         <a
-          href="#notes"
-          class="link link-hover inline-flex min-h-7 max-w-full items-baseline gap-1.5 text-lg
+          href="#device-room"
+          class="detail-room link link-hover inline-flex min-h-7 max-w-full items-baseline gap-1.5 text-lg
             leading-tight font-medium wrap-anywhere
             text-[var(--label-color,var(--color-info))] pointer-coarse:min-h-10"
           data-room-label="{{ .Device.Room }}"
@@ -29,7 +29,7 @@
           {{ end }}
         </a>
       </div>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 max-[480px]:grid">
+      <div class="detail-heading-meta flex flex-wrap items-center gap-x-3 gap-y-2">
         <div class="flex min-w-0 flex-wrap items-center gap-2">
           <span
             class="badge badge-sm badge-soft min-h-7 {{ badgeClass .Detail.Table.ConnectivityTone }}"
@@ -61,12 +61,12 @@
         </div>
         {{ with .Device.Tags }}
           <div
-            class="flex min-w-0 flex-wrap items-center gap-2 min-[801px]:border-l
+            class="detail-tags flex min-w-0 flex-wrap items-center gap-2 min-[801px]:border-l
               min-[801px]:border-base-content/15 min-[801px]:pl-3"
           >
             {{ range . }}
               <a
-                href="#notes"
+                href="#device-tags"
                 class="badge badge-sm badge-soft h-auto min-h-7 py-1 wrap-anywhere
                   [--badge-color:var(--label-color,var(--color-secondary))]
                   pointer-coarse:min-h-10"
@@ -79,40 +79,94 @@
         {{ end }}
       </div>
     </div>
-    <div class="grid w-full max-w-80 grid-cols-2 items-start gap-2">
-      <form
-        class="min-w-0"
-        action="{{ base }}/devices/{{ .Device.ID }}/refresh"
-        method="post"
-        hx-post="{{ base }}/devices/{{ .Device.ID }}/refresh"
-        {{ template "detail-action-attributes" }}
-      >
-        {{ template "detail-action-csrf" .CSRF }}
-        <button type="submit" class="btn btn-sm btn-outline w-full pointer-coarse:min-h-10">
-          <svg class="icon" aria-hidden="true">
-            <use href="#icon-refresh"></use>
-          </svg>
-          Refresh status
-        </button>
-      </form>
-      <a
-        class="btn btn-sm btn-info btn-soft w-full pointer-coarse:min-h-10"
-        href="{{ .Device.Address }}"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Open device UI
-        <svg class="icon" aria-hidden="true">
-          <use href="#icon-external"></use>
-        </svg>
-      </a>
+    <div class="w-full sm:max-w-80 {{ if .Detail.Table.Offline }}max-sm:hidden{{ end }}">
+      {{ template "detail-status-actions" . }}
     </div>
   </header>
 {{ end }}
 
+{{ define "detail-status-actions" }}
+  <div class="grid w-full grid-cols-2 items-start gap-2">
+    <form
+      class="min-w-0"
+      action="{{ base }}/devices/{{ .Device.ID }}/refresh"
+      method="post"
+      hx-post="{{ base }}/devices/{{ .Device.ID }}/refresh"
+      {{ template "detail-action-attributes" }}
+    >
+      {{ template "detail-action-csrf" .CSRF }}
+      <button
+        type="submit"
+        class="btn btn-sm w-full max-sm:min-h-11 sm:pointer-coarse:min-h-10 {{ if .Detail.Table.Offline }}
+          max-sm:btn-primary sm:btn-outline
+        {{ else }}
+          btn-outline
+        {{ end }}"
+      >
+        <svg class="icon" aria-hidden="true">
+          <use href="#icon-refresh"></use>
+        </svg>
+        {{ if .Detail.Table.Offline }}
+          <span class="sm:hidden">Retry connection</span>
+          <span class="max-sm:hidden">Refresh status</span>
+        {{ else }}
+          Refresh status
+        {{ end }}
+      </button>
+    </form>
+    <a
+      class="btn btn-sm btn-info btn-soft w-full max-sm:min-h-11 sm:pointer-coarse:min-h-10"
+      href="{{ .Device.Address }}"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Open device UI
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-external"></use>
+      </svg>
+    </a>
+  </div>
+{{ end }}
+
 {{ define "detail-overview" }}
   <section id="overview" class="scroll-mt-18" aria-label="Device overview">
-    <dl class="my-6 grid grid-cols-2 gap-2 min-[481px]:grid-cols-3 min-[481px]:gap-3">
+    {{ if .Detail.Table.Offline }}
+      <div
+        class="offline-overview my-4 grid gap-3 rounded-box border border-base-content/10 bg-base-200/50 p-4 sm:hidden"
+      >
+        <dl class="detail-read-times grid grid-cols-2 gap-3">
+          <div>
+            <dt>Last seen</dt>
+            <dd>{{ template "detail-time" .Device.LastSeen }}</dd>
+          </div>
+          <div>
+            <dt>Last checked</dt>
+            <dd>{{ template "detail-time" .Device.LastChecked }}</dd>
+          </div>
+        </dl>
+        {{ with .Device.Problem }}
+          <p class="text-sm leading-relaxed wrap-anywhere text-base-content/80">{{ . }}</p>
+        {{ end }}
+        {{ template "detail-status-actions" . }}
+        <p class="flex flex-wrap items-baseline gap-x-2 text-xs text-base-content/70">
+          Device password
+          <span class="font-medium text-base-content">
+            {{ if .Device.LastSeen.IsZero }}
+              Not reported
+            {{ else if .Device.AuthEnabled }}
+              Enabled at last contact
+            {{ else }}
+              Not enabled at last contact
+            {{ end }}
+          </span>
+        </p>
+      </div>
+    {{ end }}
+    <dl
+      class="detail-readings {{ if .Detail.Table.Offline }}
+        max-sm:hidden
+      {{ end }} my-6 grid grid-cols-2 gap-2 min-[481px]:grid-cols-3 min-[481px]:gap-3"
+    >
       {{ range .Detail.Summary }}
         <div
           class="stat min-w-0 rounded-box border border-base-content/10 bg-base-200/50 px-4
@@ -135,7 +189,11 @@
       {{ end }}
     </dl>
     {{ if .Device.Problem }}
-      <p class="alert alert-warning alert-soft mb-4 text-xs wrap-anywhere">
+      <p
+        class="alert alert-warning alert-soft mb-4 text-xs wrap-anywhere {{ if .Detail.Table.Offline }}
+          max-sm:hidden
+        {{ end }}"
+      >
         {{ .Device.Problem }}
       </p>
     {{ end }}
@@ -156,104 +214,111 @@
     class="card card-sm card-border min-w-0 scroll-mt-18 bg-base-200/50"
     aria-labelledby="connection-title"
   >
-    <div class="border-b border-base-content/10 p-4">
-      <h2 id="connection-title" class="card-title">
-        <svg class="icon text-info" aria-hidden="true">
-          <use href="#icon-network"></use>
-        </svg>
-        Connection
-      </h2>
-    </div>
-    <dl class="px-4 py-2">
+    <h2 id="connection-title" class="card-title px-4 pt-3">
+      <svg class="icon text-info" aria-hidden="true"><use href="#icon-network"></use></svg>
+      Connection
+    </h2>
+    <dl class="grid gap-1 px-4 pt-2 pb-3">
       {{ range .Detail.Network }}
-        <div
-          class="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2
-            border-t border-base-content/7 py-2.5 text-xs first:border-t-0
-            {{ if eq .Label "Shelly Cloud" }}
-            pb-3.5
-          {{ end }}"
-        >
-          <dt
-            class="flex items-center gap-2 {{ if eq .Label "Shelly Cloud" }}
-              font-medium
-            {{ else }}
-              text-base-content/55
-            {{ end }}"
-          >
-            {{ if eq .Label "Shelly Cloud" }}
-              <span
-                class="cloud-indicator inline-flex size-6 shrink-0 items-center justify-center
-                  rounded {{ toneClass .Tone }}"
-              >
-                <svg
-                  class="icon {{ if eq .Tone "ok" }}
-                    stroke-[2.2] drop-shadow-[0_0_2px_currentColor]
-                  {{ end }}"
-                  aria-hidden="true"
-                >
-                  <use href="#icon-cloud"></use>
-                  <use
-                    class="cloud-glint opacity-0 [stroke-dasharray:12_88] [stroke-dashoffset:100] {{ if eq .Tone "ok" }}
+        {{ if .State }}
+          <div class="flex min-h-8 items-center justify-between gap-3">
+            <dt class="flex shrink-0 items-center gap-2 text-sm">
+              {{ if eq .Label "Shelly Cloud" }}
+                <span class="cloud-indicator inline-flex {{ toneClass .Tone }}">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-cloud"></use>
+                    {{ if eq .Tone "ok" }}
+                      <use
+                        class="cloud-glint opacity-0 [stroke-dasharray:12_88] [stroke-dashoffset:100]
                       stroke-[color-mix(in_oklab,currentColor_25%,white)] stroke-[2.2]
-                      animate-[cloud-shine_2.4s_linear_infinite]
-                    {{ end }} motion-reduce:animate-none motion-reduce:opacity-0"
-                    href="#icon-cloud"
-                  ></use>
-                </svg>
-              </span>
-            {{ else }}
-              <svg class="icon text-info opacity-80" aria-hidden="true">
-                <use href="#icon-{{ .Icon }}"></use>
-              </svg>
-            {{ end }}{{ .Label }}
-          </dt>
-          <dd class="min-w-0 max-w-40 text-right wrap-anywhere">
-            <span
-              class="{{ if .State }}
-                badge badge-sm badge-soft
-                {{ badgeClass .Tone }}
+                      animate-[cloud-shine_2.4s_linear_infinite] motion-reduce:animate-none"
+                        href="#icon-cloud"
+                      ></use>
+                    {{ end }}
+                  </svg>
+                </span>
               {{ else }}
-                {{ toneClass .Tone }}
-              {{ end }}{{ if and .State (eq .Tone "muted") }}
-                opacity-40 group-hover:opacity-100 group-focus-within:opacity-100
-              {{ end }}"
-              {{ if .Info }}tabindex="0" data-tooltip="{{ .Info }}"{{ end }}
-            >
-              {{ if .State }}
+                <svg class="icon text-info" aria-hidden="true">
+                  <use href="#icon-{{ .Icon }}"></use>
+                </svg>
+              {{ end }}
+              {{ .Label }}
+            </dt>
+            <dd class="min-w-0 text-right">
+              <span
+                class="badge badge-sm badge-soft h-auto max-w-full py-1 text-right whitespace-normal wrap-anywhere {{ badgeClass .Tone }}"
+                {{ if .Info }}tabindex="0" data-tooltip="{{ .Info }}"{{ end }}
+              >
                 <span
-                  class="status text-inherit {{ if eq .Tone "muted" }}
+                  class="status shrink-0 text-inherit {{ if eq .Tone "muted" }}
                     border border-current bg-transparent
                   {{ else }}
                     bg-current
                   {{ end }}"
                   aria-hidden="true"
                 ></span>
-              {{ end }}{{ .Value }}
-            </span>
-          </dd>
-        </div>
+                <span class="min-w-0">{{ .Value }}</span>
+              </span>
+            </dd>
+          </div>
+        {{ end }}
+      {{ end }}
+    </dl>
+    <dl
+      class="flex flex-wrap gap-x-4 gap-y-2 rounded-b-[inherit] bg-base-content/4 px-4 py-3 not-has-[dt]:hidden"
+    >
+      {{ range .Detail.Network }}
+        {{ if not .State }}
+          <div class="min-w-0 flex-[1_1_7rem]">
+            <dt class="text-xs text-base-content/70">{{ .Label }}</dt>
+            <dd
+              class="mt-1 text-sm font-medium wrap-anywhere [&_[data-date]]:text-xs [&_[data-date]]:font-normal [&_[data-date]]:text-base-content/70"
+            >
+              {{ if .Time.IsZero }}
+                {{ .Value }}
+              {{ else }}
+                {{ template "detail-time" .Time }}
+              {{ end }}
+            </dd>
+          </div>
+        {{ end }}
       {{ end }}
     </dl>
   </section>
 {{ end }}
 
 {{ define "detail-identity" }}
-  <section class="card card-sm card-border min-w-0 bg-base-200/50" aria-labelledby="identity-title">
-    <div class="border-b border-base-content/10 p-4">
-      <h2 id="identity-title" class="card-title">
-        <svg class="icon text-info" aria-hidden="true">
-          <use href="#icon-device"></use>
-        </svg>
-        Device information
-      </h2>
-    </div>
-    <dl class="grid gap-3 p-4 text-[11px]">
+  <section
+    id="device-information"
+    class="card card-sm card-border min-w-0 scroll-mt-18 bg-base-200/50"
+    aria-labelledby="identity-title"
+  >
+    <h2 id="identity-title" class="card-title px-4 pt-3">
+      <svg class="icon text-info" aria-hidden="true"><use href="#icon-device"></use></svg>
+      Device information
+    </h2>
+    <dl class="grid gap-y-3 p-4 text-sm">
       {{ range .Detail.Identity }}
-        <div>
-          <dt class="text-base-content/55">{{ .Label }}</dt>
-          <dd class="mt-1 font-mono wrap-anywhere">{{ .Value }}</dd>
+        <div class="grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-2">
+          <dt class="text-base-content/70">{{ .Label }}</dt>
+          <dd class="font-mono text-[13px] leading-5 wrap-anywhere">{{ .Value }}</dd>
         </div>
       {{ end }}
     </dl>
   </section>
+{{ end }}
+
+{{ define "detail-time" }}
+  {{ if .IsZero }}
+    Never
+  {{ else }}
+    <time
+      class="detail-time"
+      datetime="{{ .Format "2006-01-02T15:04:05.000Z07:00" }}"
+      title="{{ formatTime . }}"
+    >
+      <span data-clock>{{ .Local.Format "15:04 MST" }}</span>
+      <span data-date>{{ .Local.Format "2 Jan 2006" }}</span>
+    </time>
+  {{ end }}
 {{ end }}

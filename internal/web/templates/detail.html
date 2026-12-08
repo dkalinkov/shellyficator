@@ -5,10 +5,13 @@
     <body class="min-h-screen bg-base-100 font-sans text-base-content">
       {{ template "page-tools" . }}
       {{ template "header" . }}
-      <main id="main" class="mx-auto max-w-[1440px] px-5 py-7 text-sm lg:px-10">
+      <main
+        id="main"
+        class="mx-auto max-w-[1440px] px-4 pt-2 pb-7 text-sm sm:px-5 sm:pt-7 lg:px-10"
+      >
         <a
           href="{{ base }}/"
-          class="btn btn-sm btn-ghost -ml-3 text-base-content/65 pointer-coarse:min-h-10"
+          class="btn btn-sm btn-ghost -ml-3 text-base-content/65 max-sm:min-h-11 sm:pointer-coarse:min-h-10"
         >
           <svg class="icon" aria-hidden="true">
             <use href="#icon-arrow-left"></use>
@@ -21,17 +24,23 @@
             bg-base-100"
           aria-label="Device sections"
         >
-          <a
-            href="#overview"
-            class="tab tab-active shrink-0 text-xs max-[480px]:px-2"
-            aria-current="location"
-          >
+          <a href="#overview" class="tab tab-active shrink-0 text-xs" aria-current="location">
             Overview
           </a>
-          <a href="#channels" class="tab shrink-0 text-xs max-[480px]:px-2">Channels & inputs</a>
-          <a href="#firmware" class="tab shrink-0 text-xs max-[480px]:px-2">Firmware</a>
-          <a href="#configuration" class="tab shrink-0 text-xs max-[480px]:px-2">Configuration</a>
-          <a href="#notes" class="tab shrink-0 text-xs max-[480px]:px-2">Notes</a>
+          <a href="#channels" class="tab shrink-0 text-xs sm:gap-1">
+            Channels
+            <span class="max-sm:sr-only">&amp; inputs</span>
+          </a>
+          <a href="#firmware" class="tab shrink-0 text-xs">Firmware</a>
+          <a href="#configuration" class="tab shrink-0 text-xs" aria-label="Configuration">
+            <span class="min-[480px]:hidden">Config</span>
+            <span class="max-[480px]:hidden">Configuration</span>
+          </a>
+          <a href="#notes" class="tab shrink-0 text-xs">Notes</a>
+          <a href="#detail-connection" class="tab shrink-0 text-xs sm:hidden">
+            Info
+            <span class="sr-only">— Connection and device information</span>
+          </a>
         </nav>
         {{ template "detail-overview" . }}
         <div
@@ -44,14 +53,20 @@
             {{ template "detail-firmware" . }}
             {{ template "detail-configuration" . }}
             {{ template "detail-history" . }}
-            {{ template "detail-channel-notes" . }}
+            <section
+              id="notes"
+              aria-label="Device and channel notes"
+              class="grid min-w-0 scroll-mt-18 gap-4"
+            >
+              {{ template "detail-metadata" . }}
+              {{ template "detail-channel-notes" . }}
+            </section>
           </div>
           <aside
             class="grid min-w-0 items-start gap-6 min-[481px]:grid-cols-2 min-[801px]:grid-cols-1"
           >
             {{ template "detail-connection" . }}
             {{ template "detail-identity" . }}
-            {{ template "detail-metadata" . }}
           </aside>
         </div>
       </main>

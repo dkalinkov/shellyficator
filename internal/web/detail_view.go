@@ -103,8 +103,8 @@ func detailDevice(device domain.Device, baseline map[string]any, comparison doma
 		}
 		view.Network = append(view.Network, ConnectionField{Label: "Restart", Value: value, Tone: tone, Icon: "refresh", State: true})
 	}
-	if seen := device.LastSeen; !seen.IsZero() && formatTime(seen) != formatTime(device.LastChecked) {
-		view.Network = append(view.Network, ConnectionField{Label: "Last seen", Value: formatTime(seen), Tone: "muted", Icon: "clock"})
+	if seen := device.LastSeen; !seen.IsZero() && seen.Unix() != device.LastChecked.Unix() {
+		view.Network = append(view.Network, ConnectionField{Label: "Last seen", Time: seen, Tone: "muted", Icon: "clock"})
 	}
 	for _, field := range []struct{ value, label string }{{device.DeviceID, "Device ID"}, {device.MAC, "MAC address"}, {device.Firmware, "Firmware"}, {device.Address, "Address"}} {
 		value := field.value

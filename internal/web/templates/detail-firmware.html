@@ -15,66 +15,42 @@
       hx-sync="this:drop"
       {{ template "detail-action-attributes" }}
     ></div>
-    <div
-      class="flex flex-wrap items-center justify-between gap-3 border-b border-base-content/10 p-4"
-    >
-      <h2 id="firmware-title" class="card-title">
-        <svg class="icon text-info" aria-hidden="true"><use href="#icon-update"></use></svg>
-        Firmware
-      </h2>
-      <div class="flex flex-wrap items-center gap-2">
-        {{ if or .Detail.Table.Firmware.Available .Detail.Table.Firmware.HasResult }}
-          <a
-            id="firmware-update-open-{{ .Device.ID }}"
-            href="{{ base }}/devices/{{ .Device.ID }}/firmware"
-            hx-get="{{ base }}/devices/{{ .Device.ID }}/firmware"
-            hx-target="#firmware-dialog-content"
-            data-firmware-open
-            aria-haspopup="dialog"
-            aria-controls="firmware-dialog"
-            class="btn btn-sm btn-primary pointer-coarse:min-h-10"
+    <div class="grid gap-3 px-4 pt-3">
+      {{ with .Detail.Table.Firmware }}
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h2 id="firmware-title" class="card-title">
+            <svg class="icon text-info" aria-hidden="true"><use href="#icon-update"></use></svg>
+            Firmware
+          </h2>
+          <span
+            class="badge badge-sm badge-soft h-auto max-w-full py-1 whitespace-normal {{ badgeClass .Tone }}"
           >
-            {{ if .Detail.Table.Firmware.Active }}
-              View progress
-            {{ else if .Detail.Table.Firmware.Available }}
-              Update firmware…
-            {{ else }}
-              View result
-            {{ end }}
-          </a>
-        {{ end }}
-        <form
-          action="{{ base }}/devices/{{ .Device.ID }}/firmware/check"
-          method="post"
-          hx-post="{{ base }}/devices/{{ .Device.ID }}/firmware/check"
-          {{ template "detail-action-attributes" }}
-        >
-          {{ template "detail-action-csrf" .CSRF }}
-          <button
-            type="submit"
-            class="btn btn-sm btn-outline pointer-coarse:min-h-10"
-            {{ if .Detail.Table.Firmware.Active }}disabled{{ end }}
-          >
-            <span
-              class="loading loading-spinner loading-xs hidden in-[.htmx-request]:inline-block"
-              aria-hidden="true"
-            ></span>
-            Check for updates
-          </button>
-        </form>
-      </div>
-    </div>
-    {{ with .Detail.Table.Firmware }}
-      <div class="grid gap-3 p-4 text-xs">
-        <p class="flex flex-wrap items-center gap-2">
-          <span class="badge badge-sm badge-soft h-auto min-h-6 py-1 {{ badgeClass .Tone }}">
             {{ .Label }}
           </span>
-          <span class="text-base-content/65">
-            Installed
-            <span class="font-mono wrap-anywhere">{{ .Installed }}</span>
-          </span>
-        </p>
+        </div>
+        <dl
+          class="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-5 gap-y-2 text-sm [&_dt]:text-base-content/70 [&_dd]:wrap-anywhere"
+        >
+          <dt>Installed</dt>
+          <dd class="font-mono">{{ .Installed }}</dd>
+          {{ if .Stable }}
+            <dt>Stable release</dt>
+            <dd class="font-mono font-semibold">{{ .Stable }}</dd>
+          {{ end }}
+          {{ if .Beta }}
+            <dt>Beta release</dt>
+            <dd class="font-mono">{{ .Beta }}</dd>
+          {{ end }}
+          {{ if not .Checked.IsZero }}
+            <dt>Last checked</dt>
+            <dd class="[&_[data-date]]:text-xs [&_[data-date]]:text-base-content/70">
+              {{ template "detail-time" .Checked }}
+            </dd>
+          {{ end }}
+        </dl>
+        {{ if and .Known .Current .Checked.IsZero }}
+          <p class="text-sm text-base-content/70">Availability from the device’s cached check.</p>
+        {{ end }}
         {{ if .HasResult }}
           <p
             class="flex items-start gap-2 leading-relaxed wrap-anywhere {{ toneClass .Tone }}"
@@ -89,18 +65,6 @@
             {{ .Message }}
           </p>
         {{ end }}
-        {{ if .Stable }}
-          <p class="wrap-anywhere">
-            Stable release
-            <strong class="font-mono font-medium">{{ .Stable }}</strong>
-          </p>
-        {{ end }}
-        {{ if .Beta }}
-          <p class="wrap-anywhere text-base-content/65">
-            Beta release
-            <span class="font-mono">{{ .Beta }}</span>
-          </p>
-        {{ end }}
         {{ if and .Known (not .Current) }}
           <p class="text-base-content/65">
             Showing saved availability. Refresh or check again when the device is reachable.
@@ -108,13 +72,6 @@
         {{ end }}
         {{ if .Problem }}
           <p role="status" class="text-warning wrap-anywhere">{{ .Problem }}</p>
-        {{ end }}
-        {{ if .Checked }}
-          <p class="text-base-content/65">Last firmware check · {{ .Checked }}</p>
-        {{ else }}
-          <p class="text-base-content/65">
-            Availability comes from the device's cached check. Check now for a fresh result.
-          </p>
         {{ end }}
         {{ if .Staged }}
           <p class="text-warning">
@@ -128,28 +85,68 @@
             retrying an update.
           </p>
         {{ end }}
-        <details class="border-t border-base-content/10 pt-3">
-          <summary class="cursor-pointer py-1 font-medium pointer-coarse:min-h-10">
-            Update not finishing?
-          </summary>
-          <div class="mt-2 grid gap-2 leading-relaxed text-base-content/65">
-            <p>
-              After updating in the device UI or Home Assistant, refresh status here and compare the
-              installed version with the offered release. An accepted update request does not
-              confirm installation.
-            </p>
-            <p>
-              If the version stays unchanged, check the device's internet access, DNS and time
-              synchronization. Being reachable on your local network does not confirm it can
-              download firmware.
-            </p>
-            <p>
-              Retry from the device UI and inspect its diagnostics for download or installation
-              errors.
-            </p>
-          </div>
-        </details>
+      {{ end }}
+      <div class="flex flex-wrap items-center gap-2 max-sm:[&>*]:flex-[1_1_7.5rem]">
+        {{ if or .Detail.Table.Firmware.Available .Detail.Table.Firmware.HasResult }}
+          <a
+            id="firmware-update-open-{{ .Device.ID }}"
+            href="{{ base }}/devices/{{ .Device.ID }}/firmware"
+            hx-get="{{ base }}/devices/{{ .Device.ID }}/firmware"
+            hx-target="#firmware-dialog-content"
+            data-firmware-open
+            aria-haspopup="dialog"
+            aria-controls="firmware-dialog"
+            class="btn btn-sm btn-primary max-sm:min-h-11 sm:pointer-coarse:min-h-10"
+          >
+            {{ if .Detail.Table.Firmware.Active }}
+              View progress
+            {{ else if .Detail.Table.Firmware.Available }}
+              Review update…
+            {{ else }}
+              View result
+            {{ end }}
+          </a>
+        {{ end }}
+        <form
+          action="{{ base }}/devices/{{ .Device.ID }}/firmware/check"
+          method="post"
+          hx-post="{{ base }}/devices/{{ .Device.ID }}/firmware/check"
+          {{ template "detail-action-attributes" }}
+        >
+          {{ template "detail-action-csrf" .CSRF }}
+          <button
+            type="submit"
+            class="btn btn-sm btn-outline max-sm:min-h-11 max-sm:w-full sm:pointer-coarse:min-h-10"
+            {{ if .Detail.Table.Firmware.Active }}disabled{{ end }}
+          >
+            <span
+              class="loading loading-spinner loading-xs hidden in-[.htmx-request]:inline-block"
+              aria-hidden="true"
+            ></span>
+            Check for updates
+          </button>
+        </form>
       </div>
-    {{ end }}
+    </div>
+    <details class="px-4 pb-1 text-sm">
+      <summary class="w-fit cursor-pointer content-center min-h-11 font-medium text-info">
+        Update not finishing?
+      </summary>
+      <div class="grid max-w-prose gap-2 pb-3 leading-relaxed text-base-content/75">
+        <p>
+          After updating in the device UI or Home Assistant, refresh status here and compare the
+          installed version with the offered release. An accepted update request does not confirm
+          installation.
+        </p>
+        <p>
+          If the version stays unchanged, check the device's internet access, DNS and time
+          synchronization. Being reachable on your local network does not confirm it can download
+          firmware.
+        </p>
+        <p>
+          Retry from the device UI and inspect its diagnostics for download or installation errors.
+        </p>
+      </div>
+    </details>
   </section>
 {{ end }}

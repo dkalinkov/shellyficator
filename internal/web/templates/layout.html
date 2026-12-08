@@ -32,7 +32,6 @@
     Skip to content
   </a>
   {{ template "icons" . }}
-  {{ template "notifications" . }}
   <div
     id="app-tooltip"
     class="fixed z-100 max-w-[min(320px,calc(100vw-24px))] rounded-lg border
@@ -78,7 +77,21 @@
         <p class="project-version" aria-label="App version">
           v{{ .Version }}
         </p>
-        <div class="project-actions">
+        {{ if not .HomeAssistant }}
+          <button
+            id="project-menu-toggle"
+            type="button"
+            popovertarget="project-actions"
+            class="btn btn-ghost h-11 gap-1.5 px-2.5 text-sm"
+            hidden
+          >
+            Menu
+            <svg class="icon size-3.5" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        {{ end }}
+        <div id="project-actions" class="project-actions">
           <a
             href="{{ base }}/settings"
             class="project-action"
@@ -120,6 +133,7 @@
       </nav>
     </div>
   </header>
+  {{ template "notifications" . }}
 {{ end }}
 
 {{ define "notifications" }}
@@ -130,8 +144,18 @@
   >
     {{ if .Notice }}
       <div
-        class="alert alert-info pointer-events-auto text-sm shadow-xl"
-        role="status"
+        class="alert alert-soft pointer-events-auto text-sm wrap-anywhere shadow-xl {{ if eq .NoticeLevel "error" }}
+          alert-error
+        {{ else if eq .NoticeLevel "warning" }}
+          alert-warning
+        {{ else }}
+          alert-success
+        {{ end }}"
+        {{ if eq .NoticeLevel "error" }}
+          role="alert"
+        {{ else }}
+          role="status"
+        {{ end }}
         data-initial-notice
         data-level="{{ .NoticeLevel }}"
       >

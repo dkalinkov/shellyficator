@@ -4,13 +4,14 @@
   let openerID, dialogFocus, wantsDialog = false, failures = 0;
 
   function updateSelection(form) {
+    const submit = form.querySelector('[data-firmware-submit]');
+    if (!submit) return;
     const selected = [...form.querySelectorAll('input[name="device"]:checked:not(:disabled)')];
     const beta = selected.some(input => form.querySelector(`[name="stage_${input.value}"]`)?.value === 'beta');
     const count = selected.length;
-    form.querySelector('[data-firmware-selection]').textContent = `${count} selected${beta ? ' · includes beta firmware' : ''}`;
-    const submit = form.querySelector('[data-firmware-submit]');
+    form.querySelector('[data-firmware-selection]').textContent = `${count} selected${beta ? ', includes beta firmware' : ''}`;
     submit.textContent = `Update ${count} ${count === 1 ? 'device' : 'devices'}`;
-    submit.disabled = count === 0 || form.dataset.firmwareRunning === 'true';
+    submit.disabled = count === 0;
   }
 
   function closeDialog(event) {

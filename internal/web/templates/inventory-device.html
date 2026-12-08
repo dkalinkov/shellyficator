@@ -55,7 +55,16 @@
                 inputs
               {{- end }} · expand settings"
             >
-              <span>{{ len .Table.Inputs }}</span>
+              <span>
+                {{ len .Table.Inputs }}
+                <span class="sm:hidden">
+                  {{ if eq (len .Table.Inputs) 1 }}
+                    input
+                  {{ else }}
+                    inputs
+                  {{ end }}
+                </span>
+              </span>
               <span
                 class="t-acc-chevron inline-flex transition-transform duration-250
                 group-data-[open=true]/device:-scale-y-100 motion-reduce:transition-none
@@ -105,18 +114,33 @@
           data-room-label="{{ .Info.Room }}"
           aria-haspopup="dialog"
           aria-controls="organization-dialog"
-          aria-label="Edit room & tags for {{ .Name }}"
+          aria-label="{{ if .Info.Room }}
+            Change room for {{ .Name }} ({{ .Info.Room }})
+          {{ else }}
+            Assign room for
+            {{ .Name }}
+          {{ end }}"
           data-tooltip="{{ if .Info.Room -}}
             Room:&#32;{{- .Info.Room }}
           {{- else -}}
             Add room
           {{- end }}"
         >
-          {{ if .Info.Room }}
-            {{ .Info.Room }}
-          {{ else }}
-            + Room
-          {{ end }}
+          <svg class="icon size-3.5 sm:hidden" aria-hidden="true"><use href="#icon-pin"></use></svg>
+          <span class="room-chip-name truncate max-sm:whitespace-normal">
+            {{ if .Info.Room }}
+              {{ .Info.Room }}
+            {{ else }}
+              + Room
+            {{ end }}
+          </span>
+          <span class="room-chip-action hidden">
+            {{ if .Info.Room }}
+              Change room
+            {{ else }}
+              Assign room
+            {{ end }}
+          </span>
         </button>
       </td>
       <td class="device-connectivity inventory-card:col-start-1 inventory-card:row-start-4">
@@ -133,6 +157,7 @@
             <svg class="icon" aria-hidden="true">
               <use href="#icon-{{ .Table.ConnectivityIcon }}"></use>
             </svg>
+            <span class="sm:hidden">{{ .Table.Connectivity }}</span>
           </a>
           {{ if eq .Table.Cloud.Value "Connected" }}
             <a
@@ -200,7 +225,7 @@
               class="restart-indicator btn btn-ghost btn-square btn-xs text-warning
                 pointer-coarse:size-10"
               aria-label="Restart required for {{ .Name }}"
-              data-tooltip="Restart required&#10;Status checked · {{ .Info.LastChecked }}"
+              data-tooltip="Restart required&#10;Status checked {{ formatTime .Info.LastChecked }}"
             >
               <svg class="icon" aria-hidden="true">
                 <use href="#icon-refresh"></use>

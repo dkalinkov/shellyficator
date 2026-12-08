@@ -3,59 +3,84 @@
     id="filters"
     action="{{ base }}/"
     method="get"
-    class="mb-5 flex flex-wrap items-end gap-3"
+    class="mb-5 flex flex-wrap items-end gap-3 max-sm:mb-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-2"
     hx-get="{{ base }}/inventory"
-    hx-trigger="submit, keyup[key=='Enter'] from:#search, input changed delay:350ms from:#search, change from:#room, change from:#tag-filter, change from:#group-by"
+    hx-trigger="submit, discovery-complete from:body, keyup[key=='Enter'] from:#search, input changed delay:350ms from:#search, change from:#room, change from:#tag-filter, change from:#group-by"
     hx-target="#inventory"
     hx-swap="innerHTML"
     hx-sync="#inventory:replace"
   >
-    <div class="flex grow flex-col gap-2 sm:max-w-sm">
-      <label for="search">Search devices</label>
+    <div class="flex min-w-0 grow flex-col gap-2 sm:max-w-sm">
+      <label class="max-sm:sr-only" for="search">Search devices</label>
       <input
-        class="input w-full"
+        class="input w-full max-sm:h-11 max-sm:text-base"
         id="search"
         name="q"
         value="{{ .Query }}"
-        placeholder="Name, address, tag, or note…"
+        placeholder="Search devices…"
       />
     </div>
-    <div class="flex flex-col gap-2">
-      <label for="room">Room</label>
-      <select
-        id="room"
-        class="select w-44 data-[colored-label]:text-(--label-color)
+    <button
+      id="inventory-filter-toggle"
+      type="button"
+      class="btn btn-outline h-11 gap-2 sm:hidden"
+      aria-controls="inventory-filter-options"
+      aria-expanded="{{ if or .Room .SelectedTags .GroupBy -}}
+        true
+      {{- else -}}
+        false
+      {{- end }}"
+      hidden
+    >
+      Filters
+      <span class="filter-applied hidden">applied</span>
+      <svg class="icon size-4 in-aria-expanded:rotate-180" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+    <div
+      id="inventory-filter-options"
+      class="contents max-sm:col-span-2 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-2 max-sm:rounded-box max-sm:bg-base-200/60 max-sm:p-3"
+    >
+      <div class="flex min-w-0 flex-col gap-2">
+        <label for="room">Room</label>
+        <select
+          id="room"
+          class="select w-44 max-sm:w-full data-[colored-label]:text-(--label-color)
           [&_option[data-colored-label]]:text-(--label-color)
           [&_option:not([data-colored-label])]:text-base-content"
-        name="room"
-      >
-        {{ template "room-options" . }}
-      </select>
-    </div>
-    {{ template "tag-filter" . }}
-    <div class="flex flex-col gap-2">
-      <label for="group-by">Group by</label>
-      <select id="group-by" class="select w-32" name="group">
-        <option
-          value=""
-          {{ if not .GroupBy }}selected{{ end }}
+          name="room"
         >
-          None
-        </option>
-        <option
-          value="room"
-          {{ if eq .GroupBy "room" }}selected{{ end }}
-        >
-          Room
-        </option>
-      </select>
+          {{ template "room-options" . }}
+        </select>
+      </div>
+      {{ template "tag-filter" . }}
+      <div class="flex min-w-0 flex-col gap-2">
+        <label for="group-by">Group by</label>
+        <select id="group-by" class="select w-32 max-sm:w-full" name="group">
+          <option
+            value=""
+            {{ if not .GroupBy }}selected{{ end }}
+          >
+            None
+          </option>
+          <option
+            value="room"
+            {{ if eq .GroupBy "room" }}selected{{ end }}
+          >
+            Room
+          </option>
+        </select>
+      </div>
     </div>
-    <label class="ml-auto flex items-center gap-2 py-3 text-sm text-base-content/65">
+    <label
+      class="ml-auto flex items-center max-sm:ml-0 max-sm:min-h-11 gap-2 py-3 text-sm text-base-content/65"
+    >
       <input id="auto-refresh" type="checkbox" class="checkbox checkbox-xs" checked />
       Auto-refresh (30s)
     </label>
     <button
-      class="btn btn-ghost"
+      class="btn btn-ghost max-sm:min-h-11 max-sm:justify-self-end"
       type="button"
       hx-get="{{ base }}/inventory/refresh?refresh=1"
       hx-trigger="click"
@@ -63,6 +88,7 @@
       hx-target="#inventory"
       hx-swap="innerHTML"
     >
+      <svg class="icon size-4 sm:hidden" aria-hidden="true"><use href="#icon-refresh"></use></svg>
       Refresh
       <span
         class="loading loading-spinner loading-xs hidden in-[.htmx-request]:inline-block"
@@ -88,7 +114,7 @@
 {{ define "tag-filter" }}
   <div
     id="tag-filter"
-    class="group/tag-filter flex w-65 max-w-full min-w-0 flex-col gap-2 text-sm"
+    class="group/tag-filter flex w-65 max-sm:w-full max-w-full min-w-0 flex-col gap-2 text-sm"
     data-tag-filter
   >
     <label for="filter-tags">
@@ -148,45 +174,50 @@
         </svg>
       </button>
     </div>
-    <div
+    <dialog
       id="filter-tag-suggestions"
-      class="card fixed z-[110] overflow-auto border border-base-content/20 bg-base-300
-        shadow-xl"
-      role="dialog"
+      class="card fixed inset-auto z-[110] m-0 overflow-hidden rounded-box border border-base-content/20 bg-base-200 p-0 text-base-content shadow-xl not-open:hidden backdrop:bg-black/40 backdrop:backdrop-blur-xs"
       aria-label="Filter by tags"
       data-filter-menu
-      hidden
     >
-      <div class="shrink-0 px-3 pt-3 pb-2">
+      <div class="grid shrink-0 gap-2 px-3 pt-3 sm:pb-2">
+        <div class="flex items-center justify-between gap-2 sm:hidden">
+          <h2 tabindex="-1" autofocus class="text-lg font-semibold outline-none">Filter by tags</h2>
+          <span data-selection-count class="text-xs text-base-content/70"></span>
+        </div>
+        <p class="text-xs text-base-content/70">Match any selected tag.</p>
         <label for="filter-tag-search" class="sr-only">Search tags</label>
         <input
           id="filter-tag-search"
           type="search"
-          class="input w-full pointer-coarse:text-base"
+          class="input w-full max-sm:h-11 pointer-coarse:text-base"
           placeholder="Search tags…"
           autocomplete="off"
         />
-        <p class="mt-2 text-xs text-base-content/60">Match any selected tag.</p>
       </div>
       <div
-        class="min-h-10 overflow-y-auto overscroll-contain p-1"
+        class="min-h-0 overflow-y-auto overscroll-contain p-1 max-sm:mx-2 max-sm:mt-1 max-sm:flex-1"
         role="group"
         aria-label="Tags"
         data-filter-options
       ></div>
-      <div class="flex shrink-0 justify-between border-t border-base-content/10 p-2">
+      <div class="flex shrink-0 items-center justify-between gap-3 p-2 max-sm:px-3 max-sm:pb-3">
         <button
           type="button"
-          class="btn btn-ghost btn-sm pointer-coarse:min-h-10"
+          class="btn btn-ghost btn-sm max-sm:min-h-11 sm:pointer-coarse:min-h-10"
           data-filter-clear-all
         >
           Clear all
         </button>
-        <button type="button" class="btn btn-ghost btn-sm pointer-coarse:min-h-10" data-filter-done>
+        <button
+          type="button"
+          class="btn btn-sm max-sm:btn-primary max-sm:min-h-11 max-sm:min-w-24 sm:btn-ghost sm:pointer-coarse:min-h-10"
+          data-filter-done
+        >
           Done
         </button>
       </div>
-    </div>
+    </dialog>
     <select id="tag-filter-options" data-picker-source hidden disabled>
       {{ template "tag-filter-options" . }}
     </select>
