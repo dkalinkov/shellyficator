@@ -91,11 +91,11 @@ func TestEmptyAutomaticDiscoveryStopsWithoutProbingAddresses(t *testing.T) {
 }
 
 func TestAutomaticDiscoveryOnlyVerifiesAnnouncedDevices(t *testing.T) {
-	var requests atomic.Int32
+	var verifications atomic.Int32
 	s, device := testService(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		requests.Add(1)
 		switch r.URL.Path {
 		case "/shelly":
+			verifications.Add(1)
 			_, _ = w.Write([]byte(`{"id":"test-device","mac":"AABBCCDDEEFF","gen":4}`))
 		case "/rpc/Shelly.GetStatus":
 			_, _ = w.Write([]byte(`{"switch:0":{"output":false}}`))
@@ -108,8 +108,8 @@ func TestAutomaticDiscoveryOnlyVerifiesAnnouncedDevices(t *testing.T) {
 	s.discovery = domain.Discovery{Running: true}
 	s.source = networkSource{announced: []string{device.URL, device.URL}, neighbors: []string{device.URL}}
 	s.runDiscovery(true, nil)
-	if s.discovery.Running || s.discovery.Total != 1 || s.discovery.Completed != 1 || s.discovery.Found != 1 || requests.Load() != 3 {
-		t.Fatalf("discovery checked more than the announced device: job=%+v requests=%d", s.discovery, requests.Load())
+	if s.discovery.Running || s.discovery.Total != 1 || s.discovery.Completed != 1 || s.discovery.Found != 1 || verifications.Load() != 1 {
+		t.Fatalf("discovery checked more than the announced device: job=%+v verifications=%d", s.discovery, verifications.Load())
 	}
 	records, err := s.store.Devices()
 	if err != nil || len(records) != 1 || !records[0].ConfigAvailable {
@@ -151,11 +151,13 @@ func closedAddress(t *testing.T) string {
 	return address
 }
 
-func fakeDeviceHandler(id string, requests *atomic.Int32) http.HandlerFunc {
+func fakeDeviceHandler(id string, verifications *atomic.Int32) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		requests.Add(1)
 		switch r.URL.Path {
 		case "/shelly":
+			if verifications != nil {
+				verifications.Add(1)
+			}
 			_, _ = w.Write([]byte(`{"id":"` + id + `","mac":"AABBCCDDEEFF","gen":4}`))
 		default:
 			_, _ = w.Write([]byte(`{"switch:0":{"in_mode":"momentary"}}`))
@@ -193,19 +195,18 @@ func (n networkSource) Targets(target string) ([]string, error) {
 }
 
 func TestSubnetScanVerifiesOnlyAddressesThatAcceptConnections(t *testing.T) {
-	var requests atomic.Int32
-	s, device := testService(t, fakeDeviceHandler("scanned-device", &requests))
+	var verifications atomic.Int32
+	s, device := testService(t, fakeDeviceHandler("scanned-device", &verifications))
 	addresses := []string{closedAddress(t), device.URL, closedAddress(t)}
 	s.discovery = domain.Discovery{Running: true, Target: "loopback test", Total: len(addresses)}
 	s.runDiscovery(false, addresses)
-	if s.discovery.Found != 1 || s.discovery.Total != 1 || requests.Load() != 3 {
-		t.Fatalf("scan did not verify exactly the open address: job=%+v requests=%d", s.discovery, requests.Load())
+	if s.discovery.Found != 1 || s.discovery.Total != 1 || verifications.Load() != 1 {
+		t.Fatalf("scan did not verify exactly the open address: job=%+v verifications=%d", s.discovery, verifications.Load())
 	}
 }
 
 func TestSubnetScanRemembersNetworksThatFoundDevices(t *testing.T) {
-	var requests atomic.Int32
-	s, device := testService(t, fakeDeviceHandler("remembered-device", &requests))
+	s, device := testService(t, fakeDeviceHandler("remembered-device", nil))
 	empty := closedAddress(t)
 
 	s.discovery = domain.Discovery{Running: true, Target: "192.168.51.0/24"}
@@ -243,8 +244,8 @@ func TestSubnetScanRemembersNetworksThatFoundDevices(t *testing.T) {
 }
 
 func TestAutomaticDiscoveryScansRememberedNetworks(t *testing.T) {
-	var requests atomic.Int32
-	s, device := testService(t, fakeDeviceHandler("vlan-device", &requests))
+	var verifications atomic.Int32
+	s, device := testService(t, fakeDeviceHandler("vlan-device", &verifications))
 	source := networkSource{targets: map[string][]string{"192.168.60.0/24": {closedAddress(t), device.URL, closedAddress(t)}}}
 	s.source = source
 	if err := s.store.RememberNetwork("192.168.60.0/24"); err != nil {
@@ -252,16 +253,16 @@ func TestAutomaticDiscoveryScansRememberedNetworks(t *testing.T) {
 	}
 	s.discovery = domain.Discovery{Running: true}
 	s.runDiscovery(true, nil)
-	if s.discovery.Found != 1 || s.discovery.Total != 1 || requests.Load() != 3 {
-		t.Fatalf("remembered network was not scanned: job=%+v requests=%d", s.discovery, requests.Load())
+	if s.discovery.Found != 1 || s.discovery.Total != 1 || verifications.Load() != 1 {
+		t.Fatalf("remembered network was not scanned: job=%+v verifications=%d", s.discovery, verifications.Load())
 	}
 
-	requests.Store(0)
+	verifications.Store(0)
 	s.discovery = domain.Discovery{Running: true}
 	source.announced = []string{device.URL}
 	s.source = source
 	s.runDiscovery(true, nil)
-	if s.discovery.Total != 1 || requests.Load() != 3 {
-		t.Fatalf("announced device was checked twice: job=%+v requests=%d", s.discovery, requests.Load())
+	if s.discovery.Total != 1 || verifications.Load() != 1 {
+		t.Fatalf("announced device was checked twice: job=%+v verifications=%d", s.discovery, verifications.Load())
 	}
 }

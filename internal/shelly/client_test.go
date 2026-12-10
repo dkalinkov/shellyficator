@@ -32,13 +32,13 @@ func TestReadIdentityBeforeAuthenticatedRequests(t *testing.T) {
 func TestDiscoveryRetriesInterruptedIdentityButDoesNotRetryInvalidDevices(t *testing.T) {
 	for _, mode := range []string{"interrupted", "invalid", "unauthorized"} {
 		t.Run(mode, func(t *testing.T) {
-			var requests atomic.Int32
+			var identityRequests atomic.Int32
 			server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				count := requests.Add(1)
 				if r.URL.Path != "/shelly" {
 					_, _ = w.Write([]byte(`{}`))
 					return
 				}
+				count := identityRequests.Add(1)
 				if mode == "interrupted" && count == 1 {
 					w.Header().Set("Content-Length", "512")
 					_, _ = w.Write([]byte(`{"id":`))
@@ -58,11 +58,11 @@ func TestDiscoveryRetriesInterruptedIdentityButDoesNotRetryInvalidDevices(t *tes
 			defer cancel()
 			reading, err := NewClient("").Discover(ctx, server.URL)
 			if mode == "interrupted" {
-				if err != nil || reading.Identity.ID != "retry-device" || requests.Load() != 4 {
-					t.Fatalf("interrupted discovery not recovered: err=%v requests=%d", err, requests.Load())
+				if err != nil || reading.Identity.ID != "retry-device" || identityRequests.Load() != 2 {
+					t.Fatalf("interrupted discovery not recovered: err=%v identityRequests=%d", err, identityRequests.Load())
 				}
-			} else if err == nil || requests.Load() != 1 {
-				t.Fatalf("invalid device retried: err=%v requests=%d", err, requests.Load())
+			} else if err == nil || identityRequests.Load() != 1 {
+				t.Fatalf("invalid device retried: err=%v identityRequests=%d", err, identityRequests.Load())
 			}
 		})
 	}

@@ -15,11 +15,10 @@ server-rendered fragments. Tailwind and daisyUI run at build time.
 | `internal/web` | Routes, auth, views, templates, and browser assets |
 | `migrations` | Dated schema changes |
 
-## Boundaries enforced in code
+## Package boundaries
 
 Web handlers call services for device and storage operations. Bootstrap wires
 the concrete adapters. Full pages and HTMX fragments share view builders.
-`architecture_test.go` enforces package boundaries.
 
 ## Invariants to preserve
 
