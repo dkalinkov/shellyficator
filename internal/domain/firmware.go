@@ -5,6 +5,14 @@ import (
 	"time"
 )
 
+type FirmwareAutoUpdate string
+
+const (
+	FirmwareAutoUpdateUnknown FirmwareAutoUpdate = ""
+	FirmwareAutoUpdateOff     FirmwareAutoUpdate = "off"
+	FirmwareAutoUpdateOn      FirmwareAutoUpdate = "on"
+)
+
 type FirmwareSelection struct {
 	DeviceID, Stage, FromVersion, TargetVersion string
 }

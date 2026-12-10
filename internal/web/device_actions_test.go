@@ -34,6 +34,8 @@ func TestCaptureAndBaselineApprovalUseFreshSettings(t *testing.T) {
 				mode = "follow"
 			}
 			_, _ = w.Write([]byte(`{"switch:0":{"in_mode":"` + mode + `"}}`))
+		case "/rpc/Schedule.List":
+			_, _ = w.Write([]byte(`{"jobs":[]}`))
 		default:
 			t.Errorf("unexpected request: %s", r.URL.Path)
 		}

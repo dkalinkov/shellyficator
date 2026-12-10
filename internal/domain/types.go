@@ -36,14 +36,15 @@ type Identity struct {
 }
 
 type Reading struct {
-	Identity        Identity
-	Address         string
-	Status, Config  map[string]any
-	ConfigAttempted bool
-	Problem         string
-	FirmwareCheck   *FirmwareCheck
-	StatusReadAt    time.Time
-	CaptureReason   string
+	Identity           Identity
+	Address            string
+	Status, Config     map[string]any
+	ConfigAttempted    bool
+	Problem            string
+	FirmwareCheck      *FirmwareCheck
+	FirmwareAutoUpdate FirmwareAutoUpdate
+	StatusReadAt       time.Time
+	CaptureReason      string
 }
 
 type Device struct {
@@ -61,6 +62,7 @@ type Device struct {
 	Status, Config                                      map[string]any
 	BaselineID                                          string
 	FirmwareCheck                                       *FirmwareCheck
+	FirmwareAutoUpdate                                  FirmwareAutoUpdate
 	FirmwareUpdate                                      *FirmwareUpdate
 }
 

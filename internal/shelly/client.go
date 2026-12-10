@@ -113,6 +113,7 @@ func (c *Client) Read(ctx context.Context, address, expectedMAC string, readConf
 		}
 		if reading.Config != nil {
 			Redact(reading.Config)
+			reading.FirmwareAutoUpdate = c.readFirmwareAutoUpdate(ctx, address)
 		}
 	}
 	return reading, nil

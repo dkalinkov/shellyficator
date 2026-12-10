@@ -21,6 +21,8 @@ func TestRoutesPreserveAccessAndDeviceActions(t *testing.T) {
 			_, _ = w.Write([]byte(`{"switch:0":{"output":true}}`))
 		case "/rpc/Shelly.GetConfig":
 			_, _ = w.Write([]byte(`{"switch:0":{"in_mode":"detached"}}`))
+		case "/rpc/Schedule.List":
+			_, _ = w.Write([]byte(`{"jobs":[]}`))
 		case "/rpc/Shelly.CheckForUpdate":
 			_, _ = w.Write([]byte(`{}`))
 		default:

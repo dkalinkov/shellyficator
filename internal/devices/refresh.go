@@ -81,8 +81,7 @@ func (s *Service) refreshDevices(force bool) {
 		}
 		group.Go(func() {
 			defer func() { <-limit }()
-			lastRead := record.LastCaptured
-			readConfig := force || !record.Reachable || record.ConsecutiveFailures > 0 || !record.ConfigAvailable || time.Since(lastRead) >= 5*time.Minute
+			readConfig := force || !record.Reachable || record.ConsecutiveFailures > 0 || !record.ConfigAvailable || time.Since(record.LastCaptured) >= domain.ConfigRefreshInterval
 			timeout := 12 * time.Second
 			if readConfig {
 				timeout = 20 * time.Second

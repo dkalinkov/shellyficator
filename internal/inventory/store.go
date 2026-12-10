@@ -43,8 +43,9 @@ func deviceFromRecord(record *core.Record) domain.Device {
 		LastSeen: record.GetDateTime("last_seen").Time(), LastChecked: record.GetDateTime("last_checked").Time(),
 		LastCaptured: record.GetDateTime("last_captured").Time(), LastStatusRead: record.GetDateTime("last_status_read").Time(),
 		Status: object(record, "status"), Config: object(record, "config"), BaselineID: record.GetString("baseline"),
-		FirmwareCheck:  firmwareCheck,
-		FirmwareUpdate: firmwareUpdate,
+		FirmwareCheck:      firmwareCheck,
+		FirmwareAutoUpdate: domain.FirmwareAutoUpdate(record.GetString("firmware_auto_update")),
+		FirmwareUpdate:     firmwareUpdate,
 	}
 	device.ReconcileFirmwareResult()
 	return device
@@ -59,8 +60,9 @@ func writeDeviceState(record *core.Record, device domain.Device) {
 		"consecutive_failures": device.ConsecutiveFailures, "identity_mismatch": device.IdentityMismatch, "problem": device.Problem,
 		"last_seen": device.LastSeen, "last_checked": device.LastChecked, "last_captured": device.LastCaptured, "last_status_read": device.LastStatusRead,
 		"status": device.Status, "config": device.Config,
-		"firmware_check":  device.FirmwareCheck,
-		"firmware_update": device.FirmwareUpdate,
+		"firmware_check":       device.FirmwareCheck,
+		"firmware_auto_update": string(device.FirmwareAutoUpdate),
+		"firmware_update":      device.FirmwareUpdate,
 	} {
 		record.Set(key, value)
 	}

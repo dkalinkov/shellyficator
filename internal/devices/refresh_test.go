@@ -6,10 +6,12 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"shellyficator/internal/domain"
 )
 
 func TestConfigurationRefreshAndRecoveryPreserveHistory(t *testing.T) {
-	var configs atomic.Int32
+	var configs, schedules atomic.Int32
 	var failConfig, recovered atomic.Bool
 	s, id := refreshTestService(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -28,6 +30,13 @@ func TestConfigurationRefreshAndRecoveryPreserveHistory(t *testing.T) {
 				return
 			}
 			_, _ = w.Write([]byte(`{"input:0":{"type":"button","enable":true},"switch:0":{"in_mode":"detached"}}`))
+		case "/rpc/Schedule.List":
+			schedules.Add(1)
+			if recovered.Load() {
+				_, _ = w.Write([]byte(`{"jobs":[{"enable":false,"calls":[{"method":"Shelly.Update"}]}]}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"jobs":[{"enable":true,"calls":[{"method":"Shelly.Update"}]}]}`))
 		default:
 			t.Errorf("unexpected device request: %s %s", r.Method, r.URL.Path)
 			w.WriteHeader(404)
@@ -39,14 +48,17 @@ func TestConfigurationRefreshAndRecoveryPreserveHistory(t *testing.T) {
 	}
 
 	s.refreshDevices(false)
-	if configs.Load() != 0 {
-		t.Fatal("status poll reread recent settings")
+	if configs.Load() != 0 || schedules.Load() != 0 {
+		t.Fatal("status poll reread recent settings or schedules")
 	}
 	setDeviceField(t, s, id, "last_captured", time.Now().UTC().Add(-6*time.Minute))
 	s.refreshDevices(false)
 	record, _ := s.store.Device(id)
 	if configs.Load() != 1 || !record.ConfigCurrent() || record.Config["switch:0"].(map[string]any)["in_mode"] != "detached" || time.Since(record.LastCaptured) > time.Minute {
 		t.Fatal("periodic configuration read did not update settings")
+	}
+	if schedules.Load() != 1 || record.FirmwareAutoUpdate != domain.FirmwareAutoUpdateOn {
+		t.Fatal("periodic configuration read did not update auto-update state")
 	}
 
 	lastRead := record.LastCaptured
@@ -63,6 +75,9 @@ func TestConfigurationRefreshAndRecoveryPreserveHistory(t *testing.T) {
 	record, _ = s.store.Device(id)
 	if !record.ConfigCurrent() || record.Config["switch:0"].(map[string]any)["in_mode"] != "follow" || record.Problem != "" {
 		t.Fatal("next poll did not retry unavailable configuration and clear warning")
+	}
+	if record.FirmwareAutoUpdate != domain.FirmwareAutoUpdateOff {
+		t.Fatal("configuration recovery did not pick up the disabled schedule")
 	}
 	snapshots, err := s.store.Snapshots(id)
 	if err != nil || len(snapshots) != 1 || snapshots[0].ID != initial.BaselineID || record.BaselineID != initial.BaselineID {
