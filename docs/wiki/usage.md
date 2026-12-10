@@ -16,6 +16,16 @@ without validated contact. Identity mismatches appear immediately. Failed reads
 preserve previous values and timestamps. Status and configuration can go stale
 independently, and a successful contact clears the failure streak.
 
+## Automatic firmware updates
+
+The inventory shows a scheduled-update icon for devices with an enabled
+`Shelly.Update` schedule. The device's **Firmware** panel shows **On**, **Off**,
+or **Unknown**. Shellyficator reads schedules alongside configuration refreshes.
+A failed or unsupported schedule read shows **Unknown**. Saved **On** and
+**Off** values are marked **last reported** when configuration is unavailable or
+has not been refreshed for six minutes. Manage schedules in the Shelly device's
+own interface.
+
 ## Captures and baselines
 
 **Capture config** saves fresh settings. **Approve current config** saves a fresh

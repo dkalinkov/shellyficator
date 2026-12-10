@@ -147,9 +147,13 @@ func TestFirmwareManualCheckPrecedenceAndInvalidation(t *testing.T) {
 		t.Fatalf("manual check hid the staged update reported by status: %+v", view)
 	}
 	device.FirmwareCheck.Problem = "Old check error"
+	device.FirmwareAutoUpdate = domain.FirmwareAutoUpdateOn
 	device = device.ApplyReading(domain.Reading{Identity: domain.Identity{Version: "2.2.0"}}, false, now.Add(3*time.Second))
 	if device.FirmwareCheck != nil {
 		t.Fatal("installed firmware change kept an obsolete check/error")
+	}
+	if device.FirmwareAutoUpdate != domain.FirmwareAutoUpdateOn {
+		t.Fatalf("status-only firmware change erased auto-update state: %q", device.FirmwareAutoUpdate)
 	}
 }
 
@@ -182,6 +186,98 @@ func TestFirmwareRendersAccessibleIndicatorsAndCheckAction(t *testing.T) {
 	}
 	if !strings.Contains(output.String(), `aria-label="Firmware for kitchen: Update available"`) {
 		t.Fatal("inventory update indicator lost accessible label")
+	}
+}
+
+func TestFirmwareAutoUpdateRefreshAndDisplay(t *testing.T) {
+	for _, test := range []struct {
+		name, schedule, label string
+		enabled               bool
+	}{
+		{"enabled", `{"jobs":[{"enable":true,"calls":[{"method":"shelly.update","params":{"stage":"beta"}}]}]}`, "On", true},
+		{"disabled", `{"jobs":[{"enable":false,"calls":[{"method":"Shelly.Update"}]}]}`, "Off", false},
+		{"unavailable", `{"code":-103,"message":"Method not found"}`, "Unknown", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			s, id := refreshTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != http.MethodGet {
+					t.Errorf("unexpected write to device %s", r.URL.Path)
+				}
+				switch r.URL.Path {
+				case "/shelly":
+					_, _ = w.Write([]byte(`{"id":"test-device","mac":"AABBCCDDEEFF","gen":4,"ver":"2.2.1"}`))
+				case "/rpc/Shelly.GetStatus", "/rpc/Shelly.GetConfig":
+					_, _ = w.Write([]byte(`{}`))
+				case "/rpc/Schedule.List":
+					_, _ = w.Write([]byte(test.schedule))
+				default:
+					t.Errorf("unexpected device request %s", r.URL.Path)
+					http.NotFound(w, r)
+				}
+			})
+			waitForRefresh(t, s.devices.Refresh(true))
+			device, err := s.store.Device(id)
+			if err != nil || !device.ConfigCurrent() || !device.StatusCurrent() {
+				t.Fatalf("schedule read affected normal device readings: %+v, %v", device, err)
+			}
+			entry := domain.InventoryEntry{Device: device}
+			page := devicePage(PageMeta{}, domain.DeviceDetails{InventoryEntry: entry}, nil)
+			var output bytes.Buffer
+			if err := s.templates.ExecuteTemplate(&output, "detail-firmware", page); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(renderedText(output.String()), "Auto-update "+test.label) {
+				t.Fatalf("firmware detail missing auto-update status %q", test.label)
+			}
+			output.Reset()
+			inventory := inventoryPage(PageMeta{}, []domain.InventoryEntry{entry}, inventoryFilter{}, "", nil)
+			if err := s.templates.ExecuteTemplate(&output, "inventory", inventory); err != nil {
+				t.Fatal(err)
+			}
+			shown := strings.Contains(output.String(), `aria-label="Firmware auto-update On for test-device"`)
+			if shown != test.enabled {
+				t.Fatalf("inventory auto-update indicator shown=%t, want %t", shown, test.enabled)
+			}
+			if test.label != "Unknown" {
+				withinGrace := device
+				withinGrace.LastCaptured = time.Now().Add(-domain.ConfigRefreshInterval)
+				if firmwareView(withinGrace).AutoUpdateStale {
+					t.Fatal("auto-update state flapped stale before the polling grace window expired")
+				}
+				aged := device
+				aged.LastCaptured = time.Now().Add(-domain.ConfigStaleAfter)
+				if description := firmwareView(aged).AutoUpdateDescription(); description != test.label+" · last reported" {
+					t.Fatalf("aged auto-update state was shown as current: %q", description)
+				}
+				agedEntry := domain.InventoryEntry{Device: aged}
+				output.Reset()
+				if err := s.templates.ExecuteTemplate(&output, "detail-firmware", devicePage(PageMeta{}, domain.DeviceDetails{InventoryEntry: agedEntry}, nil)); err != nil {
+					t.Fatal(err)
+				}
+				if !strings.Contains(renderedText(output.String()), "Auto-update "+test.label+" Last reported") {
+					t.Fatalf("stale firmware detail missing last-reported label for %q", test.label)
+				}
+				if test.enabled {
+					output.Reset()
+					agedInventory := inventoryPage(PageMeta{}, []domain.InventoryEntry{agedEntry}, inventoryFilter{}, "", nil)
+					if err := s.templates.ExecuteTemplate(&output, "inventory", agedInventory); err != nil {
+						t.Fatal(err)
+					}
+					if !strings.Contains(output.String(), `aria-label="Firmware auto-update On · last reported for test-device"`) {
+						t.Fatal("stale inventory auto-update indicator missing last-reported label")
+					}
+				}
+			}
+			if test.enabled {
+				if err := s.store.Failed(id, "Device unreachable", false); err != nil {
+					t.Fatal(err)
+				}
+				device, err = s.store.Device(id)
+				if description := firmwareView(device).AutoUpdateDescription(); err != nil || description != "On · last reported" {
+					t.Fatalf("saved auto-update state was lost or shown as current: %q, %v", description, err)
+				}
+			}
+		})
 	}
 }
 

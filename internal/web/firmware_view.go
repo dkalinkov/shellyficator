@@ -16,10 +16,31 @@ type FirmwareView struct {
 	ClockWarning                               bool
 	Icon, Phase, Message                       string
 	Active, HasResult, Visible                 bool
+	AutoUpdateLabel, AutoUpdateTone            string
+	AutoUpdateEnabled, AutoUpdateStale         bool
+}
+
+func (view FirmwareView) AutoUpdateDescription() string {
+	if view.AutoUpdateStale {
+		return view.AutoUpdateLabel + " · last reported"
+	}
+	return view.AutoUpdateLabel
 }
 
 func firmwareView(device domain.Device) FirmwareView {
 	view := FirmwareView{Installed: device.Firmware, Label: "Not checked", Tone: "muted", Icon: "update"}
+	view.AutoUpdateLabel, view.AutoUpdateTone = "Unknown", "muted"
+	switch device.FirmwareAutoUpdate {
+	case domain.FirmwareAutoUpdateOn:
+		view.AutoUpdateLabel, view.AutoUpdateEnabled = "On", true
+	case domain.FirmwareAutoUpdateOff:
+		view.AutoUpdateLabel = "Off"
+	}
+	view.AutoUpdateStale = view.AutoUpdateLabel != "Unknown" &&
+		(!device.ConfigCurrent() || time.Since(device.LastCaptured) >= domain.ConfigStaleAfter)
+	if view.AutoUpdateEnabled && !view.AutoUpdateStale {
+		view.AutoUpdateTone = "blue"
+	}
 	sys, _ := device.Status["sys"].(map[string]any)
 	available, known := sys["available_updates"].(map[string]any)
 	readAt := device.LastStatusRead

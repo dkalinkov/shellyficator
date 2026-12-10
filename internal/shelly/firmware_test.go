@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -104,5 +105,60 @@ func TestFirmwareCheckAllowsTimeForTheUpstreamResponse(t *testing.T) {
 	reading, err := NewClient("").CheckForUpdate(context.Background(), server.URL, "AABBCCDDEEFF")
 	if err != nil || reading.FirmwareCheck == nil || reading.FirmwareCheck.Problem != "" || reading.FirmwareCheck.Available == nil {
 		t.Fatalf("upstream check used the short local-status deadline: %+v err=%v", reading.FirmwareCheck, err)
+	}
+}
+
+func TestReadFirmwareAutoUpdateHandlesEdgeCasesAndRetriesTransientErrors(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		status   int
+		body     string
+		retry    bool
+		want     domain.FirmwareAutoUpdate
+		requests int32
+	}{
+		{"enabled", http.StatusOK, `{"jobs":[{"enable":true,"calls":[{"method":"shelly.update","params":{"url":"http://user:secret@example.invalid/fw.zip"}}]}]}`, false, domain.FirmwareAutoUpdateOn, 1},
+		{"disabled", http.StatusOK, `{"jobs":[{"enable":false,"calls":[{"method":"Shelly.Update"}]},{"enable":true,"calls":[{"method":"Switch.Set"}]}]}`, false, domain.FirmwareAutoUpdateOff, 1},
+		{"empty", http.StatusOK, `{"jobs":[]}`, false, domain.FirmwareAutoUpdateOff, 1},
+		{"missing jobs", http.StatusOK, `{}`, false, domain.FirmwareAutoUpdateUnknown, 1},
+		{"incomplete enable", http.StatusOK, `{"jobs":[{"calls":[{"method":"Shelly.Update"}]}]}`, false, domain.FirmwareAutoUpdateUnknown, 1},
+		{"empty calls", http.StatusOK, `{"jobs":[{"enable":true,"calls":[]}]}`, false, domain.FirmwareAutoUpdateUnknown, 1},
+		{"empty method", http.StatusOK, `{"jobs":[{"enable":true,"calls":[{"method":""}]}]}`, false, domain.FirmwareAutoUpdateUnknown, 1},
+		{"enabled beats malformed", http.StatusOK, `{"jobs":[{"enable":true,"calls":[]},{"enable":true,"calls":[{"method":"Shelly.Update"}]}]}`, false, domain.FirmwareAutoUpdateOn, 1},
+		{"rpc error not retried", http.StatusOK, `{"code":-103,"message":"Method not found"}`, false, domain.FirmwareAutoUpdateUnknown, 1},
+		{"http 404 not retried", http.StatusNotFound, `not found`, false, domain.FirmwareAutoUpdateUnknown, 1},
+		{"transient 503 retried", http.StatusOK, `{"jobs":[{"enable":true,"calls":[{"method":"Shelly.Update"}]}]}`, true, domain.FirmwareAutoUpdateOn, 2},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var scheduleRequests atomic.Int32
+			server := shellytest.Server(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/shelly":
+					_, _ = w.Write([]byte(`{"id":"device","mac":"AABBCCDDEEFF","gen":4,"ver":"2.1.0"}`))
+				case "/rpc/Shelly.GetStatus", "/rpc/Shelly.GetConfig":
+					_, _ = w.Write([]byte(`{}`))
+				case "/rpc/Schedule.List":
+					attempt := scheduleRequests.Add(1)
+					if test.retry && attempt == 1 {
+						w.WriteHeader(http.StatusServiceUnavailable)
+						return
+					}
+					w.WriteHeader(test.status)
+					_, _ = w.Write([]byte(test.body))
+				default:
+					t.Errorf("unexpected request %s", r.URL.Path)
+				}
+			}))
+			reading, err := NewClient("").Read(context.Background(), server.URL, "AABBCCDDEEFF", true)
+			if err != nil || reading.Status == nil || reading.Config == nil || reading.Problem != "" {
+				t.Fatalf("schedule read disrupted device reading: %+v err=%v", reading, err)
+			}
+			if reading.FirmwareAutoUpdate != test.want || scheduleRequests.Load() != test.requests {
+				t.Fatalf("got state=%q requests=%d, want state=%q requests=%d", reading.FirmwareAutoUpdate, scheduleRequests.Load(), test.want, test.requests)
+			}
+			if len(reading.Config) != 0 {
+				t.Fatalf("schedule response leaked into config: %+v", reading.Config)
+			}
+		})
 	}
 }

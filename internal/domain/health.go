@@ -4,6 +4,8 @@ import "time"
 
 const OfflineGrace = 90 * time.Second
 const OfflineFailures = 3
+const ConfigRefreshInterval = 5 * time.Minute
+const ConfigStaleAfter = ConfigRefreshInterval + time.Minute
 
 func (d Device) StatusCurrent() bool {
 	return d.Reachable && d.StatusAvailable && d.ConsecutiveFailures == 0 && !d.IdentityMismatch
@@ -58,6 +60,7 @@ func (d Device) ApplyReading(r Reading, capture bool, now time.Time) Device {
 	}
 	if r.Config != nil {
 		d.Config, d.LastCaptured = r.Config, now
+		d.FirmwareAutoUpdate = r.FirmwareAutoUpdate
 		if sys, ok := r.Config["sys"].(map[string]any); ok {
 			if device, ok := sys["device"].(map[string]any); ok {
 				if name, ok := device["name"].(string); ok {

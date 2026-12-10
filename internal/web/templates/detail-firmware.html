@@ -15,122 +15,154 @@
       hx-sync="this:drop"
       {{ template "detail-action-attributes" }}
     ></div>
-    <div class="grid gap-3 px-4 pt-3">
-      {{ with .Detail.Table.Firmware }}
-        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h2 id="firmware-title" class="card-title">
-            <svg class="icon text-info" aria-hidden="true"><use href="#icon-update"></use></svg>
-            Firmware
-          </h2>
-          <span
-            class="badge badge-sm badge-soft h-auto max-w-full py-1 whitespace-normal {{ badgeClass .Tone }}"
-          >
-            {{ .Label }}
-          </span>
+    {{ $firmware := .Detail.Table.Firmware }}
+    <div class="px-4 py-4">
+      <h2 id="firmware-title" class="card-title">
+        <svg class="icon text-info" aria-hidden="true"><use href="#icon-update"></use></svg>
+        Firmware
+      </h2>
+      <dl class="mt-3 grid grid-cols-2 gap-3 [&_dt]:text-xs [&_dt]:text-base-content/75">
+        <div class="min-w-0">
+          <dt>Installed version</dt>
+          <dd class="mt-1 font-mono text-lg/6 font-semibold wrap-anywhere">
+            {{ $firmware.Installed }}
+          </dd>
         </div>
-        <dl
-          class="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-5 gap-y-2 text-sm [&_dt]:text-base-content/70 [&_dd]:wrap-anywhere"
-        >
-          <dt>Installed</dt>
-          <dd class="font-mono">{{ .Installed }}</dd>
-          {{ if .Stable }}
-            <dt>Stable release</dt>
-            <dd class="font-mono font-semibold">{{ .Stable }}</dd>
-          {{ end }}
-          {{ if .Beta }}
-            <dt>Beta release</dt>
-            <dd class="font-mono">{{ .Beta }}</dd>
-          {{ end }}
-          {{ if not .Checked.IsZero }}
-            <dt>Last checked</dt>
-            <dd class="[&_[data-date]]:text-xs [&_[data-date]]:text-base-content/70">
-              {{ template "detail-time" .Checked }}
-            </dd>
-          {{ end }}
-        </dl>
-        {{ if and .Known .Current .Checked.IsZero }}
-          <p class="text-sm text-base-content/70">Availability from the device’s cached check.</p>
-        {{ end }}
-        {{ if .HasResult }}
+        <div class="min-w-0 border-l border-base-content/10 pl-4">
+          <dt>Auto-update</dt>
+          <dd class="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span
+              class="text-lg/6 font-semibold {{ if eq $firmware.AutoUpdateTone "blue" }}
+                text-info
+              {{ end }}"
+            >
+              {{ $firmware.AutoUpdateLabel }}
+            </span>
+            {{ if $firmware.AutoUpdateStale }}
+              <span class="text-xs text-base-content/75">Last reported</span>
+            {{ end }}
+          </dd>
+        </div>
+      </dl>
+    </div>
+    <div class="@container border-y border-base-content/10 px-4 py-3">
+      <div class="grid gap-3 @lg:flex @lg:items-center @lg:justify-between">
+        <div class="grid min-w-0 gap-1">
           <p
-            class="flex items-start gap-2 leading-relaxed wrap-anywhere {{ toneClass .Tone }}"
-            role="status"
+            class="font-semibold wrap-anywhere {{ if ne $firmware.Tone "muted" }}
+              {{ toneClass $firmware.Tone }}
+            {{ end }}"
           >
-            {{ if .Active }}
+            {{ $firmware.Label }}
+          </p>
+          {{ if or $firmware.Stable $firmware.Beta }}
+            <dl class="flex flex-wrap gap-x-4 gap-y-1 text-xs wrap-anywhere">
+              {{ if $firmware.Stable }}
+                <div class="flex flex-wrap items-baseline gap-x-1.5">
+                  <dt class="text-base-content/75">Stable release</dt>
+                  <dd class="font-mono">{{ $firmware.Stable }}</dd>
+                </div>
+              {{ end }}
+              {{ if $firmware.Beta }}
+                <div class="flex flex-wrap items-baseline gap-x-1.5">
+                  <dt class="text-base-content/75">Beta release</dt>
+                  <dd class="font-mono">{{ $firmware.Beta }}</dd>
+                </div>
+              {{ end }}
+            </dl>
+          {{ end }}
+          {{ if not $firmware.Checked.IsZero }}
+            <dl class="flex flex-wrap items-baseline gap-x-2 text-xs text-base-content/75">
+              <dt>Last checked</dt>
+              <dd>{{ template "detail-time" $firmware.Checked }}</dd>
+            </dl>
+          {{ else if and $firmware.Known $firmware.Current (not $firmware.HasResult) }}
+            <p class="text-xs text-base-content/75">Device’s cached check</p>
+          {{ end }}
+        </div>
+        <div class="flex flex-wrap gap-2 [&>*]:grow @lg:shrink-0 @lg:[&>*]:grow-0">
+          {{ if or $firmware.Available $firmware.HasResult }}
+            <a
+              id="firmware-update-open-{{ .Device.ID }}"
+              href="{{ base }}/devices/{{ .Device.ID }}/firmware"
+              hx-get="{{ base }}/devices/{{ .Device.ID }}/firmware"
+              hx-target="#firmware-dialog-content"
+              data-firmware-open
+              aria-haspopup="dialog"
+              aria-controls="firmware-dialog"
+              class="btn btn-sm btn-primary min-h-9 max-sm:min-h-11 pointer-coarse:min-h-11"
+            >
+              {{ if $firmware.Active }}
+                View progress
+              {{ else if $firmware.Available }}
+                Review update…
+              {{ else }}
+                View result
+              {{ end }}
+            </a>
+          {{ end }}
+          <form
+            action="{{ base }}/devices/{{ .Device.ID }}/firmware/check"
+            method="post"
+            hx-post="{{ base }}/devices/{{ .Device.ID }}/firmware/check"
+            {{ template "detail-action-attributes" }}
+          >
+            {{ template "detail-action-csrf" .CSRF }}
+            <button
+              type="submit"
+              class="btn btn-sm btn-outline min-h-9 w-full max-sm:min-h-11 pointer-coarse:min-h-11"
+              {{ if $firmware.Active }}disabled{{ end }}
+            >
               <span
-                class="loading loading-spinner loading-xs mt-0.5 shrink-0 motion-reduce:animate-none"
+                class="loading loading-spinner loading-xs hidden in-[.htmx-request]:inline-block"
                 aria-hidden="true"
               ></span>
-            {{ end }}
-            {{ .Message }}
-          </p>
-        {{ end }}
-        {{ if and .Known (not .Current) }}
-          <p class="text-base-content/65">
-            Showing saved availability. Refresh or check again when the device is reachable.
-          </p>
-        {{ end }}
-        {{ if .Problem }}
-          <p role="status" class="text-warning wrap-anywhere">{{ .Problem }}</p>
-        {{ end }}
-        {{ if .Staged }}
-          <p class="text-warning">
-            This device reports a staged update. A final pass may run automatically after reboot;
-            wait for the installed version to settle.
-          </p>
-        {{ end }}
-        {{ if .ClockWarning }}
-          <p class="text-warning">
-            The device clock is not synchronized. Check its time server and internet access before
-            retrying an update.
-          </p>
-        {{ end }}
-      {{ end }}
-      <div class="flex flex-wrap items-center gap-2 max-sm:[&>*]:flex-[1_1_7.5rem]">
-        {{ if or .Detail.Table.Firmware.Available .Detail.Table.Firmware.HasResult }}
-          <a
-            id="firmware-update-open-{{ .Device.ID }}"
-            href="{{ base }}/devices/{{ .Device.ID }}/firmware"
-            hx-get="{{ base }}/devices/{{ .Device.ID }}/firmware"
-            hx-target="#firmware-dialog-content"
-            data-firmware-open
-            aria-haspopup="dialog"
-            aria-controls="firmware-dialog"
-            class="btn btn-sm btn-primary max-sm:min-h-11 sm:pointer-coarse:min-h-10"
-          >
-            {{ if .Detail.Table.Firmware.Active }}
-              View progress
-            {{ else if .Detail.Table.Firmware.Available }}
-              Review update…
-            {{ else }}
-              View result
-            {{ end }}
-          </a>
-        {{ end }}
-        <form
-          action="{{ base }}/devices/{{ .Device.ID }}/firmware/check"
-          method="post"
-          hx-post="{{ base }}/devices/{{ .Device.ID }}/firmware/check"
-          {{ template "detail-action-attributes" }}
-        >
-          {{ template "detail-action-csrf" .CSRF }}
-          <button
-            type="submit"
-            class="btn btn-sm btn-outline max-sm:min-h-11 max-sm:w-full sm:pointer-coarse:min-h-10"
-            {{ if .Detail.Table.Firmware.Active }}disabled{{ end }}
-          >
-            <span
-              class="loading loading-spinner loading-xs hidden in-[.htmx-request]:inline-block"
-              aria-hidden="true"
-            ></span>
-            Check for updates
-          </button>
-        </form>
+              Check for updates
+            </button>
+          </form>
+        </div>
       </div>
+      {{ if or $firmware.HasResult $firmware.Problem $firmware.Staged $firmware.ClockWarning (and $firmware.Known (not $firmware.Current)) }}
+        <div class="mt-3 grid max-w-prose gap-2 text-sm leading-relaxed wrap-anywhere">
+          {{ if $firmware.HasResult }}
+            <p class="flex items-start gap-2 {{ toneClass $firmware.Tone }}" role="status">
+              {{ if $firmware.Active }}
+                <span
+                  class="loading loading-spinner loading-xs mt-1 shrink-0 motion-reduce:animate-none"
+                  aria-hidden="true"
+                ></span>
+              {{ end }}
+              {{ $firmware.Message }}
+            </p>
+          {{ end }}
+          {{ if and $firmware.Known (not $firmware.Current) }}
+            <p class="text-base-content/75">
+              Showing saved availability. Refresh or check again when the device is reachable.
+            </p>
+          {{ end }}
+          {{ if $firmware.Problem }}
+            <p role="status" class="text-error">{{ $firmware.Problem }}</p>
+          {{ end }}
+          {{ if $firmware.Staged }}
+            <p class="text-warning">
+              This device reports a staged update. A final pass may run automatically after reboot;
+              wait for the installed version to settle.
+            </p>
+          {{ end }}
+          {{ if $firmware.ClockWarning }}
+            <p class="text-warning">
+              The device clock is not synchronized. Check its time server and internet access before
+              retrying an update.
+            </p>
+          {{ end }}
+        </div>
+      {{ end }}
     </div>
-    <details class="px-4 pb-1 text-sm">
-      <summary class="w-fit cursor-pointer content-center min-h-11 font-medium text-info">
-        Update not finishing?
+    <details class="px-4 text-sm">
+      <summary
+        class="w-fit cursor-pointer content-center min-h-11 font-medium text-base-content/80 hover:text-base-content"
+      >
+        Update troubleshooting
       </summary>
       <div class="grid max-w-prose gap-2 pb-3 leading-relaxed text-base-content/75">
         <p>

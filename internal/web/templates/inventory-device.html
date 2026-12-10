@@ -144,9 +144,7 @@
         </button>
       </td>
       <td class="device-connectivity inventory-card:col-start-1 inventory-card:row-start-4">
-        <div
-          class="device-status inline-flex max-w-full flex-nowrap items-center inventory-card:flex-wrap [&>a]:shrink-0"
-        >
+        <div class="device-status inline-flex max-w-full flex-wrap items-center [&>a]:shrink-0">
           <a
             href="{{ base }}/devices/{{ .Info.ID }}"
             class="status-indicator btn btn-ghost btn-square btn-xs pointer-coarse:size-10
@@ -217,6 +215,17 @@
                   <use href="#icon-{{ .Table.Firmware.Icon }}"></use>
                 </svg>
               {{ end }}
+            </a>
+          {{ end }}
+          {{ if .Table.Firmware.AutoUpdateEnabled }}
+            <a
+              href="{{ base }}/devices/{{ .Info.ID }}#firmware"
+              class="btn btn-ghost btn-square btn-xs pointer-coarse:size-10
+                {{ toneClass .Table.Firmware.AutoUpdateTone }}"
+              aria-label="Firmware auto-update {{ .Table.Firmware.AutoUpdateDescription }} for {{ .Name }}"
+              data-tooltip="Firmware auto-update {{ .Table.Firmware.AutoUpdateDescription }}"
+            >
+              <svg class="icon" aria-hidden="true"><use href="#icon-auto-update"></use></svg>
             </a>
           {{ end }}
           {{ if .Table.RestartRequired }}
