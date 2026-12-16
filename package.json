@@ -11,12 +11,12 @@
     "build": "npm run vendor && npm run build:css"
   },
   "devDependencies": {
-    "@fontsource/archivo": "5.3.0",
-    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/archivo": "5.3.1",
+    "@fontsource/ibm-plex-sans": "5.3.1",
     "@tailwindcss/cli": "4.3.5",
     "daisyui": "5.8.3",
     "htmx.org": "2.0.11",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "prettier-plugin-go-template": "0.0.15",
     "tailwindcss": "4.3.5"
   }
