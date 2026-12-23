@@ -22,7 +22,7 @@ COPY . .
 COPY --from=styles /src/internal/web/static ./internal/web/static
 RUN GOOS=$TARGETOS GOARCH=$TARGETARCH sh scripts/build.sh /shellyficator
 
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runtime
 ARG BUILD_COMMIT=unknown
 ARG BUILD_DATE
 LABEL org.opencontainers.image.title="Shellyficator" \
