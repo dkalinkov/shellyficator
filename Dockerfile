@@ -1,6 +1,6 @@
 # Build stages run on the build machine and cross-compile for the target
 # platform, so only the small runtime stage needs emulation.
-FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS styles
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS styles
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
@@ -9,7 +9,7 @@ COPY scripts ./scripts
 COPY internal/web ./internal/web
 RUN npm run build
 
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build
 ARG TARGETOS
 ARG TARGETARCH
 ARG BUILD_TYPE=dev
@@ -22,7 +22,7 @@ COPY . .
 COPY --from=styles /src/internal/web/static ./internal/web/static
 RUN GOOS=$TARGETOS GOARCH=$TARGETARCH sh scripts/build.sh /shellyficator
 
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runtime
 ARG BUILD_COMMIT=unknown
 ARG BUILD_DATE
 LABEL org.opencontainers.image.title="Shellyficator" \
